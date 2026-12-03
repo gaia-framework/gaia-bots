@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to GAIA Bots are recorded here. Versions follow
+[Semantic Versioning](https://semver.org/).
+
+## Unreleased
+
+The first public release of GAIA Bots: Discord, Slack and Telegram clients for
+GAIA Framework.
+
+### Chat and accounts
+
+- Chat with GAIA from Discord, Slack and Telegram direct messages, channel mentions and replies. Discord and Slack threads and Telegram forum topics each have their own GAIA Conversation.
+- Link platform accounts to existing GAIA accounts through private, short-lived claim URLs. Requests run as the linked user through delegated sessions issued for a scoped Bot Service key.
+- Interactive replies with throttled progress updates, a Stop button, private tool-approval prompts, Open in GAIA links and automatic reconnection to an interrupted Run without resubmitting the prompt.
+- Model selection, context clearing and help commands on every platform, with Discord slash commands, Slack's `/gaia` command and Telegram's command menu.
+- Configurable model for new conversations through `GAIA_BOTS_DEFAULT_MODEL`.
+
+### Attachments and voice
+
+- Image attachments in Slack and Telegram, and text-file commands in Discord, with bounded downloads that never expose platform tokens to GAIA.
+- Transcription of Telegram voice notes and Discord, Slack and Telegram audio attachments through GAIA's speech-to-text provider.
+- Discord voice calls through GPT-Live-1.1, with interruptions, spoken tool approvals, session recovery and a configurable voice (`DISCORD_VOICE`).
+
+### Delivery and runtime
+
+- Acknowledged scheduled delivery from GAIA over a WebSocket receiver per platform, with per-delivery acknowledgements and deduplication.
+- Independent adapter startup, so one misconfigured platform doesn't stop the others.
+- Native Node.js 24 ESM build, rotating log files and graceful shutdown.
+- A non-root production container image with FFmpeg, published to `ghcr.io/gaia-framework/bots` and mirrored to `docker.io/gaiaframework/bots`.
+- CI that builds, tests and checks the production image for every pull request, including from forks, and GitVersion-based releases with beta and stable images.

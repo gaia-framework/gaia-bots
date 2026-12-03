@@ -1,0 +1,192 @@
+name: Release
+
+# Beta images: every push to release/X.Y.Z or hotfix/X.Y.Z publishes X.Y.Z-beta.N.
+# Stable releases: merging that branch into main with a merge commit tags vX.Y.Z,
+# publishes X.Y.Z and latest, and creates the GitHub Release.
+on:
+  push:
+    branches: ['release/*', 'hotfix/*']
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Verify the release version
+    # Only the upstream repository releases; forks build and test through CI instead.
+    # Stable releases need a release or hotfix PR from this repository merged into main.
+    # Beta pushes only matter where images are published, so they are skipped otherwise.
+    if: >-
+      github.repository == 'gaia-framework/gaia-bots' && !github.event.repository.fork &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.merged &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        (startsWith(github.head_ref, 'release/') || startsWith(github.head_ref, 'hotfix/'))) ||
+       (github.event_name == 'push' && vars.PUBLISH_CONTAINERS == 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      channel: ${{ steps.version.outputs.channel }}
+      tag: ${{ steps.version.outputs.tag }}
+      revision: ${{ steps.version.outputs.revision }}
+    env:
+      RELEASE_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+      BRANCH_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+    steps:
+      - name: Check out the exact release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install the .NET SDK for GitVersion
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install GitVersion
+        uses: gittools/actions/gitversion/setup@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
+        with:
+          versionSpec: '7.0.1'
+
+      - name: Calculate and verify the version
+        id: version
+        run: |
+          export GITVERSION="$GITVERSION_PATH/dotnet-gitversion"
+          bash .github/scripts/release-version.sh "$RELEASE_BRANCH" "$BRANCH_SHA" ${MERGE_SHA:+"$MERGE_SHA"}
+          echo "revision=${MERGE_SHA:-$BRANCH_SHA}" >> "$GITHUB_OUTPUT"
+
+  image:
+    name: Publish the container image
+    needs: version
+    # Only the upstream repository publishes, and only while a maintainer has opted in.
+    if: >-
+      github.repository == 'gaia-framework/gaia-bots' && !github.event.repository.fork &&
+      vars.PUBLISH_CONTAINERS == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: container-publication
+      queue: max
+    env:
+      PRIMARY_IMAGE: ghcr.io/gaia-framework/bots
+      MIRROR_IMAGE: docker.io/gaiaframework/bots
+      IMAGE_VERSION: ${{ needs.version.outputs.version }}
+      IMAGE_REVISION: ${{ needs.version.outputs.revision }}
+      IMAGE_CHANNEL: ${{ needs.version.outputs.channel }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.revision }}
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and stage the image by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          outputs: type=image,name=${{ env.PRIMARY_IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          labels: |
+            org.opencontainers.image.version=${{ env.IMAGE_VERSION }}
+            org.opencontainers.image.revision=${{ env.IMAGE_REVISION }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+      - name: Test the exact staged image
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          image="$PRIMARY_IMAGE@$IMAGE_DIGEST"
+          docker pull "$image"
+          docker run --rm --network none \
+            --mount "type=bind,source=${GITHUB_WORKSPACE}/test/acceptance,target=/app/test/acceptance,readonly" \
+            --entrypoint node "$image" \
+            --test 'test/acceptance/**/*.test.ts'
+
+      - name: Tag the image in GHCR and Docker Hub
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: bash .github/scripts/publish-image.sh "$RUNNER_TEMP/image.json"
+
+      - name: Keep the image manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ env.IMAGE_VERSION }}
+          path: ${{ runner.temp }}/image.json
+          if-no-files-found: error
+          overwrite: true
+
+  github-release:
+    name: Tag and create the GitHub Release
+    needs: [version, image]
+    # Runs after a successful publish, or straight away where publishing is not enabled.
+    if: >-
+      always() && needs.version.result == 'success' && needs.version.outputs.channel == 'latest' &&
+      (needs.image.result == 'success' || needs.image.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      VERSION: ${{ needs.version.outputs.version }}
+      REVISION: ${{ needs.version.outputs.revision }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.revision }}
+          persist-credentials: false
+
+      - name: Download the image manifest
+        if: needs.image.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image-${{ needs.version.outputs.version }}
+          path: ${{ runner.temp }}/image
+
+      - name: Write the release notes from the changelog
+        run: bash .github/scripts/release-notes.sh "$VERSION" "$RUNNER_TEMP/image/image.json" > "$RUNNER_TEMP/notes.md"
+
+      - name: Create the tag and release at the merge commit
+        run: |
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq ".[] | select(.ref == \"refs/tags/$TAG\") | .object.sha")
+          if [[ -n "$tagged" && "$tagged" != "$REVISION" ]]; then
+            echo "::error::$TAG already exists at $tagged, not $REVISION" >&2
+            exit 1
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG already has a GitHub Release."
+            exit 0
+          fi
+          assets=()
+          [[ -f "$RUNNER_TEMP/image/image.json" ]] && assets+=("$RUNNER_TEMP/image/image.json")
+          gh release create "$TAG" --target "$REVISION" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" ${assets[@]+"${assets[@]}"}

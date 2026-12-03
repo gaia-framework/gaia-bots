@@ -1,0 +1,18 @@
+services:
+  bots:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: gaia-bots:local
+    container_name: gaiaframework-bots
+    env_file:
+      - .env
+    environment:
+      # Compose reads .env; use an address reachable from inside the container.
+      GAIA_FRAMEWORK_API_BASE_URL: ${GAIA_FRAMEWORK_API_BASE_URL:-http://backend:3001}
+    networks:
+      - gaia-network
+
+networks:
+  gaia-network:
+    external: true

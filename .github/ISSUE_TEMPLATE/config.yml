@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/gaia-framework/gaia-bots/security/advisories/new
+    about: Report vulnerabilities privately. Don't open a public issue.
+  - name: GAIA Framework backend issues
+    url: https://github.com/gaia-framework/gaia-framework/issues
+    about: Problems in the GAIA backend, web apps or SDKs belong in the framework repository.

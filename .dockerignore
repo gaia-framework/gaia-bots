@@ -1,0 +1,13 @@
+.git
+.github
+.npmrc
+.secrets
+build
+build-tests
+.env
+.env.*
+!.env.example
+logs
+node_modules
+npm-debug.log*
+yarn-error.log*
