@@ -25,8 +25,8 @@
   },
   "dependencies": {
     "@discordjs/voice": "^0.19.2",
-    "@gaia-framework/core-sdk": "^2.10.0",
-    "@gaia-framework/node-sdk": "^2.8.0",
+    "@gaia-framework/core-sdk": "^2.11.0",
+    "@gaia-framework/node-sdk": "^2.8.1",
     "@slack/bolt": "^5.1.0",
     "@snazzah/davey": "^0.1.12",
     "axios": "^1.20.0",
