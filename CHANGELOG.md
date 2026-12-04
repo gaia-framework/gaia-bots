@@ -3,6 +3,10 @@
 All notable changes to GAIA Bots are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Updated the GAIA Core SDK to 2.11.0 and the Node SDK to 2.8.1 for GAIA Framework 1.1.
+
 ## v1.0.0 - 2026-12-02
 
 The first public release of GAIA Bots: Discord, Slack and Telegram clients for
