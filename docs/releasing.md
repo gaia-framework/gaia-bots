@@ -59,8 +59,8 @@ merged with a **merge commit**.
 4. Merge with a merge commit. The release workflow verifies the version, publishes the
    stable image, creates the `vX.Y.Z` tag at the merge commit, and creates the GitHub
    Release with the changelog section and image references.
-5. Merge `main` back into `develop` so the release commit and tag are in `develop`'s
-   history.
+5. The workflow opens a sync PR into `develop` after the stable release. Approve its
+   checks if prompted and merge with a merge commit to preserve the tag in history.
 
 A pull request into `main` from any other branch doesn't release, and pushing a tag by
 hand doesn't run the workflow. The application isn't published to npm; its root
