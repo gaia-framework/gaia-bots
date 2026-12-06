@@ -190,3 +190,13 @@ jobs:
           assets=()
           [[ -f "$RUNNER_TEMP/image/image.json" ]] && assets+=("$RUNNER_TEMP/image/image.json")
           gh release create "$TAG" --target "$REVISION" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" ${assets[@]+"${assets[@]}"}
+
+  sync-develop:
+    needs: github-release
+    if: >-
+      !cancelled() && needs.github-release.result == 'success' &&
+      github.event_name == 'pull_request' && github.event.pull_request.merged
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: gaia-framework/.github/.github/workflows/sync-release.yml@857a29848d566ed737126f5d39b10b83fc7e8132
