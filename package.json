@@ -20,7 +20,7 @@
   "description": "Discord, Slack, and Telegram clients for GAIA Framework using linked accounts, Conversations, and Runs.",
   "devDependencies": {
     "@types/express": "^5.0.6",
-    "@types/node": "^24.0.0",
+    "@types/node": "^24.19.4",
     "typescript": "^5.7.3"
   },
   "dependencies": {
@@ -55,6 +55,6 @@
   },
   "homepage": "https://github.com/gaia-framework/gaia-bots#readme",
   "resolutions": {
-    "@types/node": "^24.0.0"
+    "@types/node": "^24.19.4"
   }
 }
