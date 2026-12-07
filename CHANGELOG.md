@@ -3,6 +3,10 @@
 All notable changes to GAIA Bots are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## v1.3.0 - 2026-12-06
+
+- Update the Discord, Slack and Telegram applications to the published Core and Node SDKs from Framework 1.4.0.
+
 ## v1.2.0 - 2026-12-05
 
 Use the stable GAIA Core and Node SDKs from Framework 1.3.0 for the Discord, Slack and Telegram applications.
