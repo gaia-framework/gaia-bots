@@ -3,6 +3,10 @@
 All notable changes to GAIA Bots are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## v1.7.0 - 2026-12-11
+
+- Updates the Framework Core SDK to 2.18.0 and the Node SDK to 2.11.0. The SDKs add Adaptive Identity contracts and ship with GAIA Framework 1.8.0.
+
 ## v1.6.0 - 2026-12-10
 
 - Update the Discord, Slack, and Telegram bots to GAIA Core SDK 2.17.0 and Node SDK 2.10.2 from Framework 1.7.0.
