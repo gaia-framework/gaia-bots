@@ -3,6 +3,10 @@
 All notable changes to GAIA Bots are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## v1.8.0 - 2026-12-12
+
+- Update the Framework Core SDK to 2.19.0 and Node SDK to 2.11.1 for Framework 1.9.0. The SDKs include model attachment limits, resumable media uploads and Media Library video delivery options.
+
 ## v1.7.0 - 2026-12-11
 
 - Updates the Framework Core SDK to 2.18.0 and the Node SDK to 2.11.0. The SDKs add Adaptive Identity contracts and ship with GAIA Framework 1.8.0.
