@@ -68,8 +68,10 @@ package is private.
 
 ## Image publishing
 
-Each image is built once, pushed to GHCR by digest, tested with the
-production-container suite, and only then tagged in GHCR and copied to Docker Hub.
+Native AMD64 and ARM64 runners each build an image, stage it in GHCR by
+digest and run the production-container suite. Once both pass, the publisher
+assembles the tested digests into a single index, checks both configurations,
+and applies the same tags and index digest in GHCR and Docker Hub.
 Version and commit tags never move. A rerun reuses the digest an earlier attempt
 published for the same commit. `latest` moves only forward to a newer stable version.
 

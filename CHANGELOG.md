@@ -3,6 +3,10 @@
 All notable changes to GAIA Bots are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- New Bots container tags support Linux AMD64 and ARM64, including Apple silicon. Both platforms run the production acceptance suite before publication.
+
 ## v1.8.0 - 2026-12-12
 
 - Update the Framework Core SDK to 2.19.0 and Node SDK to 2.11.1 for Framework 1.9.0. The SDKs include model attachment limits, resumable media uploads and Media Library video delivery options.

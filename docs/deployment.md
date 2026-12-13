@@ -17,8 +17,10 @@ disconnects its delivery receivers and platform clients cleanly.
 
 ## Container images
 
-Each release publishes one Linux `amd64` image to GitHub Container Registry and
-mirrors the same digest to Docker Hub:
+Each new release publishes a single image index for `linux/amd64` and
+`linux/arm64` to GitHub Container Registry and mirrors the same digest to Docker Hub.
+Docker selects the matching architecture automatically. Older tags remain
+unchanged. Check available platforms with `docker buildx imagetools inspect <image>:<version>`.
 
 | Registry | Image |
 | --- | --- |
@@ -32,11 +34,11 @@ mirrors the same digest to Docker Hub:
 | 40-character commit SHA | The exact source commit of a stable or beta image. Never moves. |
 | `latest` | The newest stable release. |
 
-Deploy a version tag, or better its digest, and record it for rollback:
+Set `VERSION` to the release you verified and record the index digest for rollback.
 
 ```sh
-docker pull ghcr.io/gaia-framework/bots:1.0.0
-docker run --rm --env-file .env ghcr.io/gaia-framework/bots:1.0.0
+docker pull "ghcr.io/gaia-framework/bots:${VERSION:?Set VERSION to a release tag}"
+docker run --rm --env-file .env "ghcr.io/gaia-framework/bots:${VERSION:?Set VERSION to a release tag}"
 ```
 
 Images carry `org.opencontainers.image.version` and `org.opencontainers.image.revision`
@@ -87,7 +89,7 @@ docker compose logs -f bots
 ```
 
 To run a published release instead of a local build, replace the service's `build`
-section with `image: ghcr.io/gaia-framework/bots:1.0.0`. `docker compose down` stops
+section with `image: "ghcr.io/gaia-framework/bots:${VERSION:?Set VERSION to a release tag}"`. `docker compose down` stops
 and removes the bot container; it leaves the external network and the backend alone.
 Avoid printing the expanded configuration (`docker compose config`) where logs could
 capture your credentials.
