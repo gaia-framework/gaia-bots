@@ -5,13 +5,14 @@
 # same digest. A retry reuses the digest an earlier attempt published for this
 # commit. Stable releases also move `latest`, unless a newer stable release owns it.
 #
-# Usage: publish-image.sh <manifest-output.json>
-# Environment: PRIMARY_IMAGE, MIRROR_IMAGE, IMAGE_DIGEST, IMAGE_VERSION,
+# Usage: publish-image.sh <manifest-output.json> <tested-digest-directory>
+# Environment: PRIMARY_IMAGE, MIRROR_IMAGE, IMAGE_VERSION,
 #              IMAGE_REVISION, IMAGE_CHANNEL (beta or latest)
 set -euo pipefail
 
 output=${1:?Expected the release manifest output path}
-: "${PRIMARY_IMAGE:?}" "${MIRROR_IMAGE:?}" "${IMAGE_DIGEST:?}" "${IMAGE_VERSION:?}" "${IMAGE_REVISION:?}" "${IMAGE_CHANNEL:?}"
+tested=${2:?Expected the tested digest directory}
+: "${PRIMARY_IMAGE:?}" "${MIRROR_IMAGE:?}" "${IMAGE_VERSION:?}" "${IMAGE_REVISION:?}" "${IMAGE_CHANNEL:?}"
 
 semver='(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
 stable_pattern="^${semver}$"
@@ -27,7 +28,6 @@ case "$IMAGE_CHANNEL" in
   *) fail "Unexpected channel $IMAGE_CHANNEL" ;;
 esac
 [[ "$IMAGE_REVISION" =~ ^[0-9a-f]{40}$ ]] || fail "Expected a full commit SHA"
-[[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "Expected an image digest"
 
 # Prints the digest a reference points at, or nothing when it does not exist.
 digest_of() {
@@ -42,23 +42,49 @@ digest_of() {
   fi
 }
 
-label_of() {
-  docker buildx imagetools inspect "$1" --format "{{index .Image.Config.Labels \"$2\"}}"
+# Older latest tags have a single config. New releases must have both
+# architectures, with matching labels, even when retrying a partial mirror.
+image_configs() {
+  docker buildx imagetools inspect "$1" --format '{{json .Image}}'
 }
 
-digest=$IMAGE_DIGEST
-existing=$(digest_of "$PRIMARY_IMAGE:$IMAGE_VERSION")
-if [[ -n "$existing" ]]; then
-  [[ "$(label_of "$PRIMARY_IMAGE@$existing" org.opencontainers.image.revision)" == "$IMAGE_REVISION" ]] ||
-    fail "$PRIMARY_IMAGE:$IMAGE_VERSION already belongs to another commit"
-  echo "Reusing $existing, published earlier for this commit."
-  digest=$existing
+version_of() {
+  image_configs "$1" | jq -er '
+    (if .architecture then [.] else [.[]] end)
+    | map(.config.Labels["org.opencontainers.image.version"]) | unique
+    | select(length == 1) | .[0]'
+}
+
+verify_index() {
+  image_configs "$1" | jq -e --arg version "$IMAGE_VERSION" --arg revision "$IMAGE_REVISION" '
+    [.[]] | (map(.architecture) | sort) == ["amd64", "arm64"] and
+    all(.[]; .os == "linux" and
+        .config.Labels["org.opencontainers.image.version"] == $version and
+        .config.Labels["org.opencontainers.image.revision"] == $revision)' >/dev/null ||
+    fail "Missing platform or mismatched version/revision on $1"
+}
+
+sources=()
+for arch in amd64 arm64; do
+  child=$(<"$tested/$arch")
+  [[ "$child" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "Invalid $arch digest"
+  sources+=("$PRIMARY_IMAGE@$child")
+done
+
+digest=$(digest_of "$PRIMARY_IMAGE:$IMAGE_VERSION")
+if [[ -n "$digest" ]]; then
+  echo "Checking previously published $digest before reuse."
+else
+  # Strip the newline printed by --dry-run. Stage by digest only, so no
+  # public tag moves until both registries pass the existing preflight.
+  index=$(docker buildx imagetools create --dry-run "${sources[@]}")
+  digest="sha256:$(printf '%s' "$index" | sha256sum | cut -d ' ' -f 1)"
+  docker buildx imagetools create --tag "$PRIMARY_IMAGE@$digest" "${sources[@]}"
 fi
 
 source="$PRIMARY_IMAGE@$digest"
 [[ "$(digest_of "$source")" == "$digest" ]] || fail "Missing source image $source"
-[[ "$(label_of "$source" org.opencontainers.image.version)" == "$IMAGE_VERSION" ]] || fail "Version label differs on $source"
-[[ "$(label_of "$source" org.opencontainers.image.revision)" == "$IMAGE_REVISION" ]] || fail "Revision label differs on $source"
+verify_index "$source"
 
 # Plan every tag in both registries before writing any of them.
 immutable=()
@@ -86,7 +112,7 @@ if [[ "$IMAGE_CHANNEL" == latest ]]; then
     current=$(digest_of "$target")
     [[ "$current" == "$digest" ]] && continue
     if [[ -n "$current" ]]; then
-      owner=$(label_of "$repository@$current" org.opencontainers.image.version)
+      owner=$(version_of "$repository@$current")
       [[ "$owner" =~ $stable_pattern ]] || fail "$target points at an unverifiable version"
       [[ "$owner" != "$IMAGE_VERSION" ]] || fail "$target holds a different build of $IMAGE_VERSION"
       if [[ "$(printf '%s\n%s\n' "$owner" "$IMAGE_VERSION" | sort -V | tail -n 1)" == "$owner" ]]; then

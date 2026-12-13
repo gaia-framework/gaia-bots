@@ -66,13 +66,15 @@ Release images are published to GitHub Container Registry and mirrored to Docker
 | GitHub Container Registry | `ghcr.io/gaia-framework/bots` |
 | Docker Hub | `docker.io/gaiaframework/bots` |
 
+New release tags support both `linux/amd64` and `linux/arm64`. Docker picks the native Linux image automatically on Apple silicon. Pin the image index digest from `image.json` to use the same reference on both platforms. Older releases retain their original architectures.
+
 1. Save [`.env.example`](.env.example) as `.env`. Fill in the backend URL, the Bot
    Service key and the credentials of each platform you want, and set that platform's
    `*_ENABLED` flag to `true`.
-2. Run a pinned release:
+2. Set `VERSION` to a [release tag](https://github.com/gaia-framework/gaia-bots/releases) without the leading `v` and run the pinned image.
 
    ```sh
-   docker run --rm --env-file .env ghcr.io/gaia-framework/bots:1.0.0
+   docker run --rm --env-file .env "ghcr.io/gaia-framework/bots:${VERSION:?Set VERSION to a release tag}"
    ```
 
 Inside a container, `localhost` is the container itself. Set
