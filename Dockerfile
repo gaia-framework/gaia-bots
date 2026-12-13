@@ -26,8 +26,8 @@ WORKDIR /app
 
 RUN apk add --no-cache ffmpeg
 
-COPY --from=production-dependencies /app/package.json ./package.json
-COPY LICENSE ./LICENSE
+# Keep public metadata readable by the node user even with a 077 checkout.
+COPY --chmod=0444 package.json LICENSE ./
 COPY --from=production-dependencies /app/node_modules ./node_modules
 COPY --from=builder /app/build ./build
 
