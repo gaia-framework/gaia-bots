@@ -5,6 +5,7 @@ All notable changes to GAIA Bots are recorded here. Versions follow
 
 ## Unreleased
 
+- Update the GAIA Core SDK to 2.20.0 and the Node SDK to 2.11.2 for Framework 1.10.0.
 - New Bots container tags support Linux AMD64 and ARM64, including Apple silicon. Both platforms run the production acceptance suite before publication.
 
 ## v1.8.0 - 2026-12-12
