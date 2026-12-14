@@ -252,4 +252,4 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: gaia-framework/.github/.github/workflows/sync-release.yml@857a29848d566ed737126f5d39b10b83fc7e8132
+    uses: gaia-framework/.github/.github/workflows/sync-release.yml@cf003fdf745cd222386c78bf0988ea859e95dd00
