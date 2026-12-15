@@ -3,6 +3,10 @@
 All notable changes to GAIA Bots are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## v1.10.0 - 2026-12-15
+
+- Update the GAIA Core SDK to 2.21.0 and the Node SDK to 2.12.0 for Framework 1.11.0.
+
 ## v1.9.0 - 2026-12-14
 
 - Update the GAIA Core SDK to 2.20.0 and the Node SDK to 2.11.2 for Framework 1.10.0.
