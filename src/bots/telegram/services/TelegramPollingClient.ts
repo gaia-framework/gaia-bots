@@ -44,7 +44,11 @@ export class TelegramPollingClient extends EventEmitter<TelegramEvents> {
   ) {
     super();
 
-    this.fileRoot = `${(options.apiRoot ?? 'https://api.telegram.org').replace(/\/+$/, '')}/file/bot${token}/`;
+    const root = options.apiRoot ?? 'https://api.telegram.org';
+    let end = root.length;
+
+    while (end > 0 && root[end - 1] === '/') end--;
+    this.fileRoot = `${root.slice(0, end)}/file/bot${token}/`;
 
     this.pollingStatus = new TelegramPollingStatus(logger, delay => {
       this.retryDelayMs = delay;
