@@ -128,3 +128,11 @@ test('Telegram v2 resolves a file path through getFile without submitting its to
   );
   assert.deepEqual(requests, [{ method: 'getFile', params: { file_id: 'photo-id' } }]);
 });
+
+test('Telegram file links preserve a custom base path and strip only trailing slashes', async t => {
+  const { origin } = await fixture(t);
+  const root = `${origin}/gateway//telegram`;
+  const client = new TelegramPollingClient('fixture-token', logger, { apiRoot: `${root}///` });
+
+  assert.equal(await client.getFileLink('photo-id'), `${root}/file/botfixture-token/photos/photo.jpg`);
+});
