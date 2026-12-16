@@ -3,6 +3,11 @@
 All notable changes to GAIA Bots are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Update the GAIA Core SDK to 2.22.0 and the Node SDK to 2.13.0 for Framework 1.12.0.
+- Simplify link parsing and source formatting, handle trailing slashes in Telegram API roots, and stabilize session timeout tests.
+
 ## v1.10.0 - 2026-12-15
 
 - Update the GAIA Core SDK to 2.21.0 and the Node SDK to 2.12.0 for Framework 1.11.0.
