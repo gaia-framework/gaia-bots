@@ -9,18 +9,22 @@ export function botTextLinks(text: string, maximumLinkLength = 4096): BotTextLin
   const labels = indexLabels(text);
   const links: BotTextLink[] = [];
 
-  for (let position = 0; position < text.length; position++) {
+  let position = 0;
+
+  while (position < text.length) {
     const markdown = markdownLink(text, position, labels.get(position), maximumLinkLength)
       ?? angleAutolink(text, position, maximumLinkLength);
 
     if (markdown) {
       links.push(markdown);
-      position = markdown.end - 1;
+      position = markdown.end;
     } else if (isProtocolAt(text, position)) {
       const end = plainUrlEnd(text, position);
 
       links.push({ start: position, end, url: text.slice(position, end) });
-      position = end - 1;
+      position = end;
+    } else {
+      position++;
     }
   }
 

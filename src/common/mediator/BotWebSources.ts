@@ -22,7 +22,7 @@ export function missingBotSourceReferences(metadata: unknown, answer: string): s
   }));
   const pages = groupSourcePages(sources.entries).filter(page => page.cited && !present.has(citationIdentity(page.url)));
 
-  return pages.length ? `Sources:\n${pages.map(formatSourcePage).join('\n')}` : undefined;
+  return pages.length ? `Sources:\n${pages.map((page, index) => formatSourcePage(page, index)).join('\n')}` : undefined;
 }
 
 function groupSourcePages(entries: unknown[]): SourcePage[] {

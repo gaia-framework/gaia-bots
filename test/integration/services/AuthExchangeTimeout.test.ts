@@ -7,7 +7,8 @@ import { AuthService, EXTERNAL_SESSION_TIMEOUT_MS } from '../../../src/services/
 import { config } from '../../../src/config/config.js';
 
 for (const stall of ['headers', 'body'] as const) {
-  test(`session exchange cancels stalled ${stall}, releases deduplication, and permits a later retry`, async t => {
+  test(`session exchange cancels stalled ${stall}, releases deduplication, and permits a later retry`, { timeout: 10_000 }, async t => {
+    const deadline = new AbortController();
     let requests = 0;
     const server = createServer((_request, response) => {
       requests++;
@@ -16,6 +17,8 @@ for (const stall of ['headers', 'body'] as const) {
         if (stall === 'body') {
           response.writeHead(200, { 'content-type': 'application/json' });
           response.write('{"linked":');
+        } else {
+          deadline.abort();
         }
 
         return;
@@ -33,7 +36,8 @@ for (const stall of ['headers', 'body'] as const) {
     assert.ok(address && typeof address !== 'string');
 
     const original = { ...config };
-    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    const nativeTimeout = AbortSignal.timeout.bind(AbortSignal);
+    const deadlines: number[] = [];
     const errors: unknown[] = [];
 
     t.after(() => {
@@ -42,9 +46,20 @@ for (const stall of ['headers', 'body'] as const) {
       server.close();
     });
     t.mock.method(AbortSignal, 'timeout', (milliseconds: number) => {
-      assert.equal(milliseconds, EXTERNAL_SESSION_TIMEOUT_MS);
-      return timeout(100);
+      deadlines.push(milliseconds);
+      return deadlines.length === 1 ? deadline.signal : nativeTimeout(milliseconds);
     });
+    if (stall === 'body') {
+      const realFetch = globalThis.fetch;
+
+      t.mock.method(globalThis, 'fetch', async (...args: Parameters<typeof fetch>) => {
+        const response = await realFetch(...args);
+
+        // Let the caller begin reading the incomplete body before triggering the deadline.
+        setImmediate(() => deadline.abort());
+        return response;
+      }, { times: 1 });
+    }
     config.gaiaFrameworkApiBaseUrl = `http://127.0.0.1:${address.port}`;
     config.gaiaFrameworkApiBasePath = '/api/v1';
 
@@ -58,6 +73,7 @@ for (const stall of ['headers', 'body'] as const) {
     ]);
 
     assert.equal(requests, 1);
+    assert.deepEqual(deadlines, [EXTERNAL_SESSION_TIMEOUT_MS]);
     assert.equal(first.status, 'rejected');
     assert.equal(second.status, 'rejected');
     assert.match(first.status === 'rejected' ? String(first.reason) : '', /exchange timed out/);
@@ -67,6 +83,7 @@ for (const stall of ['headers', 'body'] as const) {
 
     assert.equal(retry?.userId, 'linked-user');
     assert.equal(requests, 2);
+    assert.deepEqual(deadlines, [EXTERNAL_SESSION_TIMEOUT_MS, EXTERNAL_SESSION_TIMEOUT_MS]);
     assert.ok(!JSON.stringify(errors).includes('fixture-token'));
   });
 }

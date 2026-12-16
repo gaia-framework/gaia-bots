@@ -23,6 +23,7 @@ test('production user can write runtime logs', t => {
   });
 
   writeFileSync(file, 'non-root acceptance log write');
+  assert.equal(readFileSync(file, 'utf8'), 'non-root acceptance log write');
 });
 
 test('production image includes its MIT license and matching package metadata', () => {

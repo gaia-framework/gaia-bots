@@ -9,6 +9,17 @@ const mdnUrl = 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Referenc
 const mdnSearch = { url: mdnUrl, title: 'Array.prototype.map() - JavaScript | MDN', observedKind: 'search_result', citedInAnswer: true };
 const mdnOpened = { url: `${mdnUrl}#description`, observedKind: 'extracted_page', citedInAnswer: false };
 
+test('link ranges preserve adjacent formats, repeated links and surrounding punctuation', () => {
+  const markdown = '[one](https://example.com/a)';
+  const angle = '<https://example.com/b>';
+  const plain = 'https://example.com/a';
+  const text = `📎 ${markdown}${angle} ${plain}, ${plain}.`;
+
+  assert.deepEqual(botTextLinks(text).map(({ start, end, url }) => [text.slice(start, end), url]), [
+    [markdown, plain], [angle, 'https://example.com/b'], [plain, plain], [plain, plain],
+  ]);
+});
+
 test('optional site icons leave text-platform references unchanged and never become image attachments', () => {
   const entries = Array.from({ length: 20 }, (_, index) => ({
     ...mdnSearch, url: `https://example.com/page-${index}`, title: `Source ${index + 1}`,
