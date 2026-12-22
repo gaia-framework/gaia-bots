@@ -1,6 +1,6 @@
 # GAIA Bots
 
-[![CI](https://github.com/gaia-framework/gaia-bots/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/gaia-framework/gaia-bots/actions/workflows/main.yml) [![SonarQube Cloud Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=gaia-framework_gaia-bots&metric=alert_status)](https://sonarcloud.io/dashboard?id=gaia-framework_gaia-bots)
+[![Bots CI on main](https://github.com/gaia-framework/gaia-bots/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/gaia-framework/gaia-bots/actions/workflows/main.yml) [![SonarQube Cloud Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=gaia-framework_gaia-bots&metric=alert_status)](https://sonarcloud.io/dashboard?id=gaia-framework_gaia-bots)
 
 Discord, Slack and Telegram clients for [GAIA Framework](https://github.com/gaia-framework).
 The bots connect chat platforms to a GAIA backend. GAIA runs the AI models, tools,
