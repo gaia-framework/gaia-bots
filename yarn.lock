@@ -125,19 +125,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@gaia-framework/core-sdk@npm:^2.26.0":
-  version: 2.26.0
-  resolution: "@gaia-framework/core-sdk@npm:2.26.0"
-  checksum: 10c0/7f83addfa1b906b1aec58d5433cdcebe4d600b73e64babbafe6c96975f3a97657debb0569c50f7e5c3e6d2c5fb234b2950253a22baf358db9f208fe95a7105a4
+"@gaia-framework/core-sdk@npm:^2.27.0":
+  version: 2.27.0
+  resolution: "@gaia-framework/core-sdk@npm:2.27.0"
+  checksum: 10c0/11032e48deafa6b71193244332bc668c9885d4dda849bbab24dee0c7b2f1b25dfba0fee672e7025579a6e3db5ae07e81baba1c63674a1539b0f5b6dbbfbe9197
   languageName: node
   linkType: hard
 
-"@gaia-framework/node-sdk@npm:^2.13.4":
-  version: 2.13.4
-  resolution: "@gaia-framework/node-sdk@npm:2.13.4"
+"@gaia-framework/node-sdk@npm:^2.14.0":
+  version: 2.14.0
+  resolution: "@gaia-framework/node-sdk@npm:2.14.0"
   dependencies:
-    "@gaia-framework/core-sdk": "npm:^2.26.0"
-  checksum: 10c0/e0b2b5bef06f1c7e1c8ddaa3ce6dc7fd727b695c24df2ef548dde36cc7c1c025a2661effaee96cca1d5b4ac6dec023079e9ec7aac95241bbc68220abc6183f0b
+    "@gaia-framework/core-sdk": "npm:^2.27.0"
+  checksum: 10c0/746eef9bfd9e8cc3f65ddb8719c2f0f0eac5338c524fc4354edcdc25cf8cbe1f3a1436ed03818a7cb352de8b9343d545b4afcfb7ec96e3d24e875f219c1a6275
   languageName: node
   linkType: hard
 
@@ -146,8 +146,8 @@ __metadata:
   resolution: "@gaiaframework/bots@workspace:."
   dependencies:
     "@discordjs/voice": "npm:^0.19.2"
-    "@gaia-framework/core-sdk": "npm:^2.26.0"
-    "@gaia-framework/node-sdk": "npm:^2.13.4"
+    "@gaia-framework/core-sdk": "npm:^2.27.0"
+    "@gaia-framework/node-sdk": "npm:^2.14.0"
     "@slack/bolt": "npm:^5.1.0"
     "@snazzah/davey": "npm:^0.1.12"
     "@types/express": "npm:^5.0.6"
