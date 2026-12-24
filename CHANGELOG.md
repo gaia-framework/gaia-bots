@@ -3,6 +3,10 @@
 All notable changes to GAIA Bots are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## v1.17.0 - 2026-12-23
+
+- Update Core SDK to 2.28.0 and Node SDK to 2.15.0 for GAIA Framework 1.18.0. No changes to bot configuration or account linking are required.
+
 ## v1.16.0 - 2026-12-23
 
 - Use Core SDK 2.27.0 and Node SDK 2.14.0 for GAIA Framework 1.17.0. Existing Discord, Slack and Telegram settings and linked accounts continue to work.
