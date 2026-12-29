@@ -12,9 +12,9 @@ export class DiscordJoinCommand implements Command<DiscordCommandContext> {
   public readonly prefix = '!join';
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.ConversationService) private conversationService: ConversationService,
-    @inject(TYPES.DiscordVoiceManagerService) private voiceManagerService: DiscordVoiceManagerService,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.ConversationService) private readonly conversationService: ConversationService,
+    @inject(TYPES.DiscordVoiceManagerService) private readonly voiceManagerService: DiscordVoiceManagerService,
   ) {
   }
 

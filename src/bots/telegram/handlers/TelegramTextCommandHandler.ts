@@ -9,9 +9,9 @@ import { MessageHandler } from '../../../common/handlers/index.js';
 @injectable()
 export class TelegramTextCommandHandler implements MessageHandler<TelegramHandlerContext> {
   constructor(
-    @inject(TYPES.TelegramCommandDispatcher) private commandManager: TelegramCommandDispatcher,
-    @inject(TYPES.MediatorFactory) private mediatorFactory: MediatorFactory,
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
+    @inject(TYPES.TelegramCommandDispatcher) private readonly commandManager: TelegramCommandDispatcher,
+    @inject(TYPES.MediatorFactory) private readonly mediatorFactory: MediatorFactory,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
   ) {}
 
   canHandle(context: TelegramHandlerContext): boolean {

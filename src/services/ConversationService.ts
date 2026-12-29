@@ -16,9 +16,9 @@ export interface ExternalConversationReference {
 @injectable()
 export class ConversationService {
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.AuthService) private authService: AuthService,
-    @inject(TYPES.GaiaFrameworkClient) private gaiaFrameworkClient: GaiaFrameworkClient
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.AuthService) private readonly authService: AuthService,
+    @inject(TYPES.GaiaFrameworkClient) private readonly gaiaFrameworkClient: GaiaFrameworkClient
   ) { }
 
   async findOrCreateConversation(

@@ -26,7 +26,8 @@ expected=${BASH_REMATCH[2]}
 [[ -z "$merge" || "$merge" =~ ^[0-9a-f]{40}$ ]] || fail "Expected a full commit SHA for the merge"
 
 package_version() {
-  git show "$1:package.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))'
+  local commit=$1
+  git show "$commit:package.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))'
 }
 
 # Point a local branch at the exact commit and name it explicitly. Without --branch,

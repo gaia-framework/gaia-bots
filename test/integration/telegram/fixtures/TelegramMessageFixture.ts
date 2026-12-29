@@ -64,7 +64,7 @@ export async function createTelegramMessageFixture(t: TestContext, options: Fixt
       response.end(JSON.stringify(value));
     };
 
-    if (url.pathname === '/api/v1/auth/external-session-exchanges') {
+    function exchange() {
       if (options.failExchange) {
         reply({ message: 'private fixture detail' }, 503);
       } else {
@@ -75,9 +75,9 @@ export async function createTelegramMessageFixture(t: TestContext, options: Fixt
           expires_in: 3600,
         } : { linked: false });
       }
-
-      return;
     }
+
+    if (url.pathname === '/api/v1/auth/external-session-exchanges') return exchange();
 
     if (url.pathname === '/api/v1/auth/external-link-tokens') {
       reply({ claimUrl: 'https://gaia.example.test/link/fixture-only' });
@@ -145,8 +145,8 @@ export async function createTelegramMessageFixture(t: TestContext, options: Fixt
   const bot = new TelegramBot(handler, dispatcher, telegram, logger, new UserService(logger, auth), delivery);
 
   // Replace Telegram transport only; registered message handling and GAIA HTTP/SDK calls are real.
-  t.mock.method(client.api, 'getMe', async () => ({ id: 999, is_bot: true, first_name: 'Fixture Bot' }));
-  t.mock.method(client.api, 'setMyCommands', async () => true);
+  t.mock.method(client.api, 'getMe', () => Promise.resolve({ id: 999, is_bot: true, first_name: 'Fixture Bot' }));
+  t.mock.method(client.api, 'setMyCommands', () => Promise.resolve(true));
   t.mock.method(client, 'startPolling', async () => { });
   t.mock.method(client, 'stopPolling', async () => { });
   t.mock.method(client.api, 'sendChatAction', ({ chat_id: chatId }: { chat_id: number | string }) => {
@@ -160,30 +160,36 @@ export async function createTelegramMessageFixture(t: TestContext, options: Fixt
 
     return Promise.resolve(true);
   });
-  t.mock.method(client.api, 'sendMessage', async ({ chat_id: chatId, text }: { chat_id: number | string; text: string }) => {
+  function rateLimited(): Promise<never> {
+    const error = Object.assign(new Error('Fixture rate limit'), { response: { statusCode: 429 } });
+
+    return Promise.reject(error);
+  }
+
+  t.mock.method(client.api, 'sendMessage', ({ chat_id: chatId, text }: { chat_id: number | string; text: string }) => {
     deliveryAttempts.push({ chatId: String(chatId), type: 'text', value: text });
 
-    if (options.failDeliveryAt?.includes(deliveryAttempts.length)) throw { response: { statusCode: 429 } };
+    if (options.failDeliveryAt?.includes(deliveryAttempts.length)) return rateLimited();
 
     sent.push({ chatId: String(chatId), text });
     replyReceived?.();
     replyReceived = undefined;
 
-    return { message_id: sent.length, date: 1, chat: { id: Number(chatId), type: 'private' }, text };
+    return Promise.resolve({ message_id: sent.length, date: 1, chat: { id: Number(chatId), type: 'private' }, text });
   });
-  t.mock.method(client.api, 'sendPhoto', async ({ chat_id: chatId, photo }: { chat_id: number | string; photo: string }) => {
+  t.mock.method(client.api, 'sendPhoto', ({ chat_id: chatId, photo }: { chat_id: number | string; photo: string }) => {
     deliveryAttempts.push({ chatId: String(chatId), type: 'image', value: photo });
     replyReceived?.();
     replyReceived = undefined;
 
-    if (options.failDeliveryAt?.includes(deliveryAttempts.length)) throw { response: { statusCode: 429 } };
+    if (options.failDeliveryAt?.includes(deliveryAttempts.length)) return rateLimited();
 
-    return { message_id: deliveryAttempts.length, date: 1, chat: { id: Number(chatId), type: 'private' } };
+    return Promise.resolve({ message_id: deliveryAttempts.length, date: 1, chat: { id: Number(chatId), type: 'private' } });
   });
 
-  const download = t.mock.method(telegram, 'downloadPhoto', async () => {
-    throw new Error('Unlinked photos must not be downloaded');
-  });
+  const download = t.mock.method(telegram, 'downloadPhoto', () =>
+    Promise.reject(new Error('Unlinked photos must not be downloaded')),
+  );
 
   t.after(() => bot.stop());
   await bot.start();

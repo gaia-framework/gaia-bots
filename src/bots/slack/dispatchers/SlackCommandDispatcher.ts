@@ -6,7 +6,7 @@ import { SlackMessageCommand } from '../commands/SlackMessageCommand.js';
 
 @injectable()
 export class SlackCommandDispatcher implements CommandDispatcher<SlackMessageCommand, SlackMessageHandlerContext> {
-  private commandRegistry: Map<string, SlackMessageCommand>;
+  private readonly commandRegistry: Map<string, SlackMessageCommand>;
 
   constructor(
     @multiInject(TYPES.SlackMessageCommand) commands: SlackMessageCommand[]

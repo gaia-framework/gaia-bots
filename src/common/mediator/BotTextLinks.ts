@@ -34,7 +34,7 @@ export function botTextLinks(text: string, maximumLinkLength = 4096): BotTextLin
 function angleAutolink(text: string, start: number, maximumLength: number): BotTextLink | undefined {
   if (text[start] !== '<') return undefined;
 
-  const destination = text.slice(start + 1, start + maximumLength).match(/^https?:\/\/[^\s<>]+>/i)?.[0];
+  const destination = /^https?:\/\/[^\s<>]+>/i.exec(text.slice(start + 1, start + maximumLength))?.[0];
 
   return destination ? { start, end: start + destination.length + 1, url: destination.slice(0, -1) } : undefined;
 }
@@ -43,7 +43,7 @@ function markdownLink(text: string, start: number, labelEnd: number | undefined,
   if (labelEnd === undefined || text[labelEnd + 1] !== '(') return undefined;
 
   const destinationStart = labelEnd + 2
-    + (text.slice(labelEnd + 2, start + maximumLength).match(/^\s*/)?.[0].length ?? 0);
+    + (/^\s*/.exec(text.slice(labelEnd + 2, start + maximumLength))?.[0].length ?? 0);
   const angleDestination = text[destinationStart] === '<';
   const urlStart = destinationStart + (angleDestination ? 1 : 0);
 
@@ -53,8 +53,8 @@ function markdownLink(text: string, start: number, labelEnd: number | undefined,
 
   if (closing === -1) return undefined;
 
-  const destination = text.slice(urlStart, closing)
-    .match(angleDestination ? /^(?:\\.|[^\s>])*/ : /^(?:\\.|[^\s])*/)?.[0] ?? '';
+  const destinationPattern = angleDestination ? /^(?:\\.|[^\s>])*/ : /^(?:\\.|[^\s])*/;
+  const destination = destinationPattern.exec(text.slice(urlStart, closing))?.[0] ?? '';
 
   return { start, end: closing + 1, url: destination.replace(/\\([\u0021-\u002f\u003a-\u0040\u005b-\u0060\u007b-\u007e])/g, '$1') };
 }
@@ -122,7 +122,7 @@ function plainUrlEnd(text: string, start: number): number {
   while (end > start) {
     const character = text[end - 1];
 
-    if (/[.,:;!?'\"]/.test(character)) end--;
+    if (/[.,:;!?'"]/.test(character)) end--;
     else if ((balances.get(character) ?? 0) < 0) {
       balances.set(character, balances.get(character)! + 1);
       end--;

@@ -11,8 +11,8 @@ import { sendDiscordTypingIndicator } from '../../messages/DiscordTypingIndicato
 @injectable()
 export class DiscordTextCommandHandler implements MessageHandler<DiscordMessageHandlerContext> {
   constructor(
-    @inject(TYPES.DiscordCommandDispatcher) private commandManager: DiscordCommandDispatcher,
-    @inject(TYPES.LoggerService) private loggerService: LoggerService
+    @inject(TYPES.DiscordCommandDispatcher) private readonly commandManager: DiscordCommandDispatcher,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService
   ) {
   }
 

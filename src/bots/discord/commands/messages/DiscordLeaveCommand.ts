@@ -10,8 +10,8 @@ export class DiscordLeaveCommand implements Command<DiscordCommandContext> {
   public readonly prefix = '!leave';
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.DiscordVoiceManagerService) private voiceManagerService: DiscordVoiceManagerService,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.DiscordVoiceManagerService) private readonly voiceManagerService: DiscordVoiceManagerService,
   ) {
   }
 

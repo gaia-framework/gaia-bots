@@ -6,8 +6,8 @@ import { IMAGE_GENERATION_TIMEOUT_MS } from "./BackendRequestTimeouts.js";
 
 export class ImageService {
   constructor(
-    @inject(TYPES.AuthService) private authService: AuthService,
-    @inject(TYPES.GaiaFrameworkClient) private gaiaFrameworkClient: GaiaFrameworkClient
+    @inject(TYPES.AuthService) private readonly authService: AuthService,
+    @inject(TYPES.GaiaFrameworkClient) private readonly gaiaFrameworkClient: GaiaFrameworkClient
   ) { }
 
   async generateImage(prompt: string, session: BotUserSession) {

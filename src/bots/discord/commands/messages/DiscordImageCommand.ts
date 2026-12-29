@@ -12,8 +12,8 @@ export class DiscordImageCommand implements Command<DiscordCommandContext> {
   public readonly prefix = '!image';
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.ImageService) private imageService: ImageService
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.ImageService) private readonly imageService: ImageService
   ) { }
 
   async execute(context: DiscordCommandContext) {
@@ -35,7 +35,8 @@ export class DiscordImageCommand implements Command<DiscordCommandContext> {
           message: images
         }
       }
-    } catch (error) {
+    } catch {
+      // Keep upstream error details out of chat replies and logs.
       this.loggerService.error('[BotImage] Image generation failed');
 
       return {

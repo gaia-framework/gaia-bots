@@ -9,8 +9,8 @@ import { InteractionHandler } from '../../../../common/handlers/index.js';
 @injectable()
 export class DiscordInteractionHandler implements InteractionHandler<DiscordInteractionHandlerContext> {
   constructor(
-    @inject(TYPES.DiscordCommandInteractionHandler) private commandInteractionHandler: DiscordCommandInteractionHandler,
-    @inject(TYPES.LoggerService) private loggerService: LoggerService
+    @inject(TYPES.DiscordCommandInteractionHandler) private readonly commandInteractionHandler: DiscordCommandInteractionHandler,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService
   ) { }
 
   canHandle(interaction: unknown): boolean {

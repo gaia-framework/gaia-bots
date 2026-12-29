@@ -11,8 +11,8 @@ export class DiscordImageInteractionCommand implements Command<DiscordInteractio
   public readonly prefix = '/image';
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.ImageService) private imageService: ImageService
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.ImageService) private readonly imageService: ImageService
   ) {}
 
   async execute(context: DiscordInteractionHandlerContext) {

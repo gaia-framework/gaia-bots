@@ -20,22 +20,29 @@ export function normalizeBotOutput(value: unknown): BotOutput[] {
     return references ? [...content, { type: 'text', text: references }] : content;
   }
 
-  if (item.type === 'text') {
-    const text = typeof item.message === 'string' ? item.message
-      : typeof item.text === 'string' ? item.text
-        : item.text && typeof item.text === 'object' && 'value' in item.text ? item.text.value : undefined;
-
-    return typeof text === 'string' && text ? [{ type: 'text', text }] : [];
-  }
-
-  if (item.type === 'image') {
-    const message = item.message;
-    const images = Array.isArray(message) ? message
-      : message && typeof message === 'object' && 'images' in message && Array.isArray(message.images) ? message.images
-        : [item.url ?? message];
-
-    return images.filter((url): url is string => typeof url === 'string').map(url => ({ type: 'image', url }));
-  }
+  if (item.type === 'text') return textOutput(item);
+  if (item.type === 'image') return imageOutput(item);
 
   return [];
+}
+
+function textOutput(item: Record<string, unknown>): BotOutput[] {
+  const text = typeof item.message === 'string' ? item.message : item.text;
+  const value = text && typeof text === 'object' && 'value' in text ? text.value : text;
+
+  return typeof value === 'string' && value ? [{ type: 'text', text: value }] : [];
+}
+
+function imageOutput(item: Record<string, unknown>): BotOutput[] {
+  const message = item.message;
+  let images: unknown[];
+
+  if (Array.isArray(message)) images = message;
+  else if (message && typeof message === 'object' && 'images' in message && Array.isArray(message.images)) {
+    images = message.images;
+  } else {
+    images = [item.url ?? message];
+  }
+
+  return images.filter((url): url is string => typeof url === 'string').map(url => ({ type: 'image', url }));
 }
