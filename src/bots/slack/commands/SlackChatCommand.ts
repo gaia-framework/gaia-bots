@@ -5,6 +5,7 @@ import TYPES from '../../../di/types.js';
 import {
   botRunFailureMessage,
   type RunChatImageInput,
+  type RunChatPollingResponse,
   RunChatService,
 } from '../../../services/RunChatService.js';
 import { LoggerService } from '../../../services/interfaces/LoggerService.js';
@@ -28,6 +29,18 @@ interface SlackImageFile {
   mimetype: string;
   url_private_download: string;
   name?: string | null;
+}
+
+function formatSlackReply(content: RunChatPollingResponse['content']): string {
+  const text = content
+    .filter((part) => part.type === 'text')
+    .map((part) => part.text)
+    .join('\n');
+  const images = content.filter((part) => part.type === 'image').map((part) => part.url);
+
+  if (!images.length) return text;
+
+  return text ? [text, ...images].join('\n') : images.join('\n');
 }
 
 @injectable()
@@ -73,20 +86,7 @@ export class SlackChatCommand implements SlackMessageCommand {
         images.length > 0 ? images : undefined,
       );
 
-      const textResponse = response.filter((content) => content.type === 'text');
-      const imageResponse = response.filter((content) => content.type === 'image');
-
-      let reply = '';
-
-      if (textResponse.length > 0) {
-        reply += textResponse.map((content) => content.text).join('\n');
-      }
-
-      if (imageResponse.length > 0) {
-        if (reply.length > 0) reply += '\n';
-
-        reply += imageResponse.map((content) => content.url).join('\n');
-      }
+      const reply = formatSlackReply(response);
 
       await sendBotDeliveryText(reply || '_No response from GAIA._', 4000, async (chunk) => {
         const result = await say(chunk);

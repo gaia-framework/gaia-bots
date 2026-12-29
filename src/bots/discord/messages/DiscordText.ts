@@ -41,12 +41,11 @@ function codeRanges(text: string): { start: number; end: number }[] {
   const ranges: { start: number; end: number }[] = [];
 
   for (let position = 0; position < text.length;) {
-    if (isIndentedLine(text, position)) {
-      const lineEnd = text.indexOf('\n', position);
-      const end = lineEnd === -1 ? text.length : lineEnd;
+    const indented = indentedLineBounds(text, position);
 
-      ranges.push({ start: position, end });
-      position = lineEnd === -1 ? text.length : lineEnd + 1;
+    if (indented) {
+      ranges.push({ start: position, end: indented.end });
+      position = indented.next;
       continue;
     }
 
@@ -72,8 +71,15 @@ function codeRanges(text: string): { start: number; end: number }[] {
   return ranges;
 }
 
-function isIndentedLine(text: string, position: number): boolean {
-  return (position === 0 || text[position - 1] === '\n') && /^(?: {4}| {0,3}\t)/.test(text.slice(position));
+function indentedLineBounds(text: string, position: number): { end: number; next: number } | undefined {
+  if (position > 0 && text[position - 1] !== '\n') return undefined;
+  if (!/^(?: {4}| {0,3}\t)/.test(text.slice(position))) return undefined;
+
+  const newline = text.indexOf('\n', position);
+
+  return newline === -1
+    ? { end: text.length, next: text.length }
+    : { end: newline, next: newline + 1 };
 }
 
 function codeEnd(text: string, start: number, position: number): number | undefined {

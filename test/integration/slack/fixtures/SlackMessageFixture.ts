@@ -9,6 +9,7 @@ import { SlackLinkCommand } from '../../../../src/bots/slack/commands/SlackLinkC
 import { SlackCommandDispatcher } from '../../../../src/bots/slack/dispatchers/SlackCommandDispatcher.js';
 import { SlackMessageHandler } from '../../../../src/bots/slack/handlers/SlackMessageHandler.js';
 import { SlackTextCommandHandler } from '../../../../src/bots/slack/handlers/SlackTextCommandHandler.js';
+import type { BotOutput } from '../../../../src/common/mediator/BotOutput.js';
 import { config } from '../../../../src/config/config.js';
 import { AuthService } from '../../../../src/services/AuthService.js';
 import type { BotDeliveryClient } from '../../../../src/services/BotDeliveryClient.js';
@@ -46,6 +47,7 @@ interface FixtureOptions {
   failure?: 'exchange' | 'run';
   profileFailure?: boolean;
   responseText?: string;
+  responseContent?: BotOutput[];
   failSendAt?: number | readonly number[];
   warningSendAt?: number;
 }
@@ -64,6 +66,9 @@ export async function createSlackMessageFixture(t: TestContext, options: Fixture
   const attempted: Parameters<SayFn>[0][] = [];
   const errors: string[] = [];
   const userLookups: string[] = [];
+  const content = options.responseContent ?? [
+    { type: 'text', text: options.responseText ?? 'Fixture response' },
+  ];
   const logger: LoggerService = {
     ...silentLogger,
     error(message) {
@@ -157,7 +162,7 @@ export async function createSlackMessageFixture(t: TestContext, options: Fixture
 
       if (method === 'GET' && match && run) {
         if (match[2]) {
-          reply({ message: { content: [{ type: 'text', text: options.responseText ?? 'Fixture response' }] } });
+          reply({ message: { content } });
         } else {
           reply({ runId: match[1], status: 'completed' });
         }
