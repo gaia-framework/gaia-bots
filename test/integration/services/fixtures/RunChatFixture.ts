@@ -19,7 +19,7 @@ export const session: BotUserSession = {
   provider: 'discord',
   providerUserId: 'external-user',
   accessToken: 'delegated-fixture-token',
-  expiresAt: Date.now() + 3600_000,
+  expiresAt: Date.now() + 3_600_000,
 };
 export const reference = { source: 'discord', sourceConversationId: 'thread-fixture' };
 

@@ -35,8 +35,8 @@ export class SlackChatCommand implements SlackMessageCommand {
   public readonly prefix = '!chat';
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.RunChatService) private runChatService: RunChatService,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.RunChatService) private readonly runChatService: RunChatService,
     @inject(TYPES.AudioTranscriptionService)
     @optional()
     private readonly transcription?: AudioTranscriptionService,

@@ -16,9 +16,9 @@ export class DiscordTextFileHandler extends DiscordAbstractFileHandler<DiscordMe
   private readonly fileExtensions = ['.txt'];
 
   constructor(
-    @inject(TYPES.DiscordCommandDispatcher) private commandManager: DiscordCommandDispatcher,
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.Mediator) @named('discord') private discordMediator: Mediator,
+    @inject(TYPES.DiscordCommandDispatcher) private readonly commandManager: DiscordCommandDispatcher,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.Mediator) @named('discord') private readonly discordMediator: Mediator,
   ) {
     super();
   }

@@ -13,11 +13,11 @@ import { normalizeDiscordCommandContent } from '../messages/DiscordCommandInput.
 export class DiscordCommandDispatcher
   implements CommandDispatcher<DiscordMessageCommand, DiscordMessageHandlerContext>
 {
-  private commandRegistry: Map<string, DiscordMessageCommand>;
+  private readonly commandRegistry: Map<string, DiscordMessageCommand>;
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.MediatorFactory) private mediatorFactory: MediatorFactory,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.MediatorFactory) private readonly mediatorFactory: MediatorFactory,
     @multiInject(TYPES.DiscordMessageCommand) commands: DiscordMessageCommand[],
     @inject(TYPES.BotInteractionService)
     @optional()

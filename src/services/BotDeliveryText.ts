@@ -74,7 +74,7 @@ function retainSeparatorWithText(
   if (!next || next.start <= end || next.start - end >= limit || next.end - next.start > limit || next.end - end <= limit
     || !/^\s+$/.test(text.slice(end, next.start))) return end;
 
-  const suffix = text.slice(offset, end).match(/\S\s*$/u);
+  const suffix = /\S\s*$/u.exec(text.slice(offset, end));
 
   if (suffix?.index === undefined) return end;
   if (next.start - offset <= limit) return next.start;

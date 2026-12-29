@@ -25,9 +25,9 @@ export class TelegramChatCommand implements TelegramCommand {
   public readonly description = 'Chat with GAIA';
 
   constructor(
-    @inject(TYPES.TelegramService) private telegramService: TelegramServiceImpl,
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.RunChatService) private runChatService: RunChatService,
+    @inject(TYPES.TelegramService) private readonly telegramService: TelegramServiceImpl,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.RunChatService) private readonly runChatService: RunChatService,
     @inject(TYPES.AudioTranscriptionService)
     @optional()
     private readonly transcription?: AudioTranscriptionService,

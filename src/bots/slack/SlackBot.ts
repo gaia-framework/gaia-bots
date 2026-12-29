@@ -23,17 +23,17 @@ import {
 
 @injectable()
 export class SlackBot implements Bot {
-  private app: App;
+  private readonly app: App;
   private readonly ephemeralThreads = new SlackEphemeralThreads();
   private readonly linkRequiredMessage =
     'Your Slack account is not linked to a GAIA account yet. Send !link in a direct message to this bot to connect your GAIA account, then try again.';
   public enabled = config.slackBotEnabled;
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.UserService) private userService: UserService,
-    @inject(TYPES.SlackMessageHandler) private messageHandler: SlackMessageHandler,
-    @inject(TYPES.BotDeliveryClient) private botDeliveryClient: BotDeliveryClient,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.UserService) private readonly userService: UserService,
+    @inject(TYPES.SlackMessageHandler) private readonly messageHandler: SlackMessageHandler,
+    @inject(TYPES.BotDeliveryClient) private readonly botDeliveryClient: BotDeliveryClient,
     @inject(TYPES.BotInteractionService)
     @optional()
     private readonly controls?: BotInteractionService,

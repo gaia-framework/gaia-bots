@@ -5,7 +5,7 @@ import { validateBotConfig, type BotPlatform } from '../config/validation.js';
 export class ConfiguredBot implements Bot {
   private instance?: Bot;
 
-  constructor(public readonly name: BotPlatform, public enabled: boolean, private create: () => Bot) { }
+  constructor(public readonly name: BotPlatform, public enabled: boolean, private readonly create: () => Bot) { }
 
   async start(): Promise<void> {
     validateBotConfig(this.name);

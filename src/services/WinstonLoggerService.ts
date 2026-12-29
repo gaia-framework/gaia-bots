@@ -5,7 +5,7 @@ import { LoggerService } from './interfaces/LoggerService.js';
 
 @injectable()
 export class WinstonLoggerService implements LoggerService {
-  private logger: winston.Logger;
+  private readonly logger: winston.Logger;
 
   constructor() {
     this.logger = this.createWinstonLogger();

@@ -89,10 +89,10 @@ export const runChatFailureFromPayload = (value: unknown, runId?: string): RunCh
 @injectable()
 export class RunChatService {
   constructor(
-    @inject(TYPES.AuthService) private tokenService: AuthService,
-    @inject(TYPES.ConversationService) private conversationService: ConversationService,
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.GaiaFrameworkClient) private gaiaFrameworkClient: GaiaFrameworkClient,
+    @inject(TYPES.AuthService) private readonly tokenService: AuthService,
+    @inject(TYPES.ConversationService) private readonly conversationService: ConversationService,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.GaiaFrameworkClient) private readonly gaiaFrameworkClient: GaiaFrameworkClient,
   ) {}
 
   async sendMessageWithRun(

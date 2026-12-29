@@ -8,9 +8,9 @@ import { BACKEND_REQUEST_TIMEOUT_MS } from "./BackendRequestTimeouts.js";
 @injectable()
 export class ModelService {
   constructor(
-    @inject(TYPES.AuthService) private authService: AuthService,
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.GaiaFrameworkClient) private gaiaFrameworkClient: GaiaFrameworkClient
+    @inject(TYPES.AuthService) private readonly authService: AuthService,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.GaiaFrameworkClient) private readonly gaiaFrameworkClient: GaiaFrameworkClient
   ) { }
 
   async getModels(session: BotUserSession, type: 'llm') {

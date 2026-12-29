@@ -5,8 +5,8 @@ import { Mediator } from "../common/mediator/index.js";
 @injectable()
 export class MediatorFactory {
   constructor(
-    @inject(TYPES.Mediator) @named("discord") @optional() private discordMediator?: Mediator,
-    @inject(TYPES.Mediator) @named("telegram") @optional() private telegramMediator?: Mediator
+    @inject(TYPES.Mediator) @named("discord") @optional() private readonly discordMediator?: Mediator,
+    @inject(TYPES.Mediator) @named("telegram") @optional() private readonly telegramMediator?: Mediator
   ) { }
 
   getMediator(clientType: 'discord' | 'telegram') {

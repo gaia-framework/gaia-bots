@@ -10,7 +10,7 @@ import { BotInteractionService } from '../services/BotInteractionService.js';
 export class BotInitializer {
   constructor(
     @inject(TYPES.LoggerService) private readonly logger: LoggerService,
-    @multiInject(TYPES.Bot) @optional() private bots: Bot[] = [],
+    @multiInject(TYPES.Bot) @optional() private readonly bots: Bot[] = [],
     @inject(TYPES.BotInteractionService)
     @optional()
     private readonly controls?: BotInteractionService,

@@ -11,9 +11,9 @@ export class DiscordUnlinkCommand implements Command<DiscordCommandContext> {
   public readonly prefix = "!unlink";
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.ExternalIdentityLinkService) private externalIdentityLinkService: ExternalIdentityLinkService,
-    @inject(TYPES.UserService) private userService: UserService
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.ExternalIdentityLinkService) private readonly externalIdentityLinkService: ExternalIdentityLinkService,
+    @inject(TYPES.UserService) private readonly userService: UserService
   ) {}
 
   async execute(context: DiscordCommandContext): Promise<string> {

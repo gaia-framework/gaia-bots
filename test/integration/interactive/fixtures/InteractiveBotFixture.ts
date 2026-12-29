@@ -386,7 +386,7 @@ export async function interactiveFixture(
     providerUserId: 'external-owner',
     userId: 'canonical-user',
     accessToken: 'delegated-fixture',
-    expiresAt: Date.now() + 3600_000,
+    expiresAt: Date.now() + 3_600_000,
   };
 
   t.after(async () => {

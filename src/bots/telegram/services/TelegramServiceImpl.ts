@@ -11,7 +11,7 @@ import { TelegramPollingClient } from './TelegramPollingClient.js';
 
 @injectable()
 export class TelegramServiceImpl implements TelegramService {
-  private bot: TelegramPollingClient;
+  private readonly bot: TelegramPollingClient;
 
   constructor(@inject(TYPES.LoggerService) logger: LoggerService) {
     this.bot = new TelegramPollingClient(config.telegramApiKey, logger);

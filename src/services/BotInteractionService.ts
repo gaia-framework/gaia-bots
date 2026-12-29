@@ -150,11 +150,11 @@ export class BotInteractionService {
           tracked = await this.track(context, runId, conversationId);
           tracked.watching = true;
         },
-        onToolCall: async () => {
+        onToolCall: () => {
           if (tracked)
             tracked.progress.update({ text: 'GAIA is running a tool…', buttons: tracked.buttons });
         },
-        onMessageDelta: async (delta, _data, sequence) => {
+        onMessageDelta: (delta, _data, sequence) => {
           if (tracked) this.retainDelta(tracked, delta, sequence);
         },
       };
@@ -434,7 +434,7 @@ export class BotInteractionService {
       } finally {
         const tracked = this.runs.get(run.id);
 
-        if (tracked && tracked.delivery === 'pending') {
+        if (tracked?.delivery === 'pending') {
           tracked.cancellationFollowUp = true;
 
           if (!tracked.watching) this.watcherSettled(tracked, context.session);
@@ -470,7 +470,7 @@ export class BotInteractionService {
     );
     const approval = snapshot.pendingApproval;
 
-    if (!approval || approval.status !== 'pending') {
+    if (approval?.status !== 'pending') {
       return {
         text: 'This approval is no longer pending. Check the conversation in GAIA.',
         buttons: this.openButtons(snapshot.conversationId),
@@ -604,10 +604,10 @@ export class BotInteractionService {
   private async resume(tracked: TrackedRun, session: BotUserSession): Promise<void> {
     const signal = AbortSignal.any([this.shutdown.signal, AbortSignal.timeout(600_000)]);
     const handlers: RunStreamHandlers = {
-      onMessageDelta: async (delta, _data, sequence) => {
+      onMessageDelta: (delta, _data, sequence) => {
         this.retainDelta(tracked, delta, sequence);
       },
-      onToolCall: async () =>
+      onToolCall: () =>
         tracked.progress.update({ text: 'GAIA is running a tool…', buttons: tracked.buttons }),
     };
 

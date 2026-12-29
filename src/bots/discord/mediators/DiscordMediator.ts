@@ -19,7 +19,7 @@ export class DiscordMediator implements Mediator {
   private static readonly MAX_CHAR_COUNT = 1800;
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService
   ) { }
 
   async sendMessageToClient(outputMessage: unknown, context: InteractionHandlerContext | MessageHandlerContext) {

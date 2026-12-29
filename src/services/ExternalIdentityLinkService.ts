@@ -12,8 +12,8 @@ import { BACKEND_REQUEST_TIMEOUT_MS } from "./BackendRequestTimeouts.js";
 @injectable()
 export class ExternalIdentityLinkService {
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.GaiaFrameworkClient) private gaiaFrameworkClient: GaiaFrameworkClient
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.GaiaFrameworkClient) private readonly gaiaFrameworkClient: GaiaFrameworkClient
   ) {}
 
   async createClaimUrl(
