@@ -55,6 +55,12 @@ test('Discord preserves inline, fenced and indented code literals byte-for-byte'
   assert.equal(discordText('\\` ' + mask + ' \\`'), '\\` <' + url + '> \\`');
 });
 
+test('Discord resumes after indented code and preserves a final line without a newline', () => {
+  const input = `    ${mask}\r\n${mask}\n\t${mask}`;
+
+  assert.equal(discordText(input), `    ${mask}\r\n<${url}>\n\t${mask}`);
+});
+
 for (const limit of [1800, 2000]) {
   test(`Discord presentation preserves URLs, UTF-16 and code across ${limit}-unit chunks`, async () => {
     const destination = 'https://example.com/' + 'x'.repeat(limit - 40);

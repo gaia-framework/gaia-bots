@@ -294,6 +294,42 @@ test('Slack rejects an oversized streamed image without creating a text-only Run
   assert.deepEqual(f.sent, ['Images must be 10 MiB or smaller.']);
 });
 
+test('Slack keeps text before image links in the original DM thread', async t => {
+  const threadTs = '1700000000.123456';
+  const fixture = await createSlackMessageFixture(t, {
+    responseContent: [
+      { type: 'image', url: 'https://example.com/first.png' },
+      { type: 'text', text: 'First line' },
+      { type: 'image', url: 'https://example.com/second.png' },
+      { type: 'text', text: 'Second line' },
+    ],
+  });
+
+  await fixture.emit(message('message', threadTs));
+
+  assert.deepEqual(fixture.sent, [{
+    text: 'First line\nSecond line\nhttps://example.com/first.png\nhttps://example.com/second.png',
+    thread_ts: threadTs,
+  }]);
+});
+
+test('Slack sends an image-only reply without a leading newline', async t => {
+  const url = 'https://example.com/image.png';
+  const fixture = await createSlackMessageFixture(t, { responseContent: [{ type: 'image', url }] });
+
+  await fixture.emit(message('app_mention'));
+
+  assert.deepEqual(fixture.sent, [url]);
+});
+
+test('Slack preserves the fallback for an empty reply', async t => {
+  const fixture = await createSlackMessageFixture(t, { responseContent: [] });
+
+  await fixture.emit(message('message'));
+
+  assert.deepEqual(fixture.sent, ['_No response from GAIA._']);
+});
+
 test('Slack fallback chat preserves an unrecognized command token as prompt text', async t => {
   const f = await createSlackMessageFixture(t);
 

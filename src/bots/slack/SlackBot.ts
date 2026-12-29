@@ -1,4 +1,4 @@
-import { App } from '@slack/bolt';
+import { App, type KnownEventFromType } from '@slack/bolt';
 import { injectable, inject, optional } from 'inversify';
 import { Bot } from '../../types/index.js';
 import TYPES from '../../di/types.js';
@@ -20,6 +20,21 @@ import {
   BotDeliveryFailure,
   classifyPlatformDeliveryFailure,
 } from '../../services/BotDeliveryClient.js';
+
+type SlackMessageEvent = KnownEventFromType<'message' | 'app_mention'>;
+
+function threadTimestamp(event: SlackMessageEvent): string | undefined {
+  return 'thread_ts' in event && typeof event.thread_ts === 'string' ? event.thread_ts : undefined;
+}
+
+function processingFailureReply(event: SlackMessageEvent) {
+  const threadTs = threadTimestamp(event);
+
+  return {
+    text: 'GAIA could not process that request. Please try again.',
+    ...(threadTs === undefined ? {} : { thread_ts: threadTs }),
+  };
+}
 
 @injectable()
 export class SlackBot implements Bot {
@@ -63,17 +78,11 @@ export class SlackBot implements Bot {
 
         const conversationScope = createSlackConversationScope(
           message.channel,
-          'thread_ts' in message && typeof message.thread_ts === 'string'
-            ? message.thread_ts
-            : undefined,
+          threadTimestamp(message),
         );
         const scopedSay = createSlackScopedSay(say, conversationScope);
 
-        if (
-          this.isLinkCommand(
-            'text' in message && typeof message.text === 'string' ? message.text : '',
-          )
-        ) {
+        if (this.isLinkCommand(message)) {
           this.loggerService.debug('[SlackBot] Link command allowed without linked account', {
             provider: 'slack',
             eventType: 'dm',
@@ -133,12 +142,7 @@ export class SlackBot implements Bot {
         }
       } catch {
         this.loggerService.error('[SlackBot] DM handling failed');
-        await say({
-          text: 'GAIA could not process that request. Please try again.',
-          ...('thread_ts' in message && typeof message.thread_ts === 'string'
-            ? { thread_ts: message.thread_ts }
-            : {}),
-        });
+        await say(processingFailureReply(message));
       }
     });
 
@@ -148,15 +152,10 @@ export class SlackBot implements Bot {
 
         if (!slackUserId) return;
 
-        const conversationScope = createSlackConversationScope(
-          event.channel,
-          'thread_ts' in event && typeof event.thread_ts === 'string' ? event.thread_ts : undefined,
-        );
+        const conversationScope = createSlackConversationScope(event.channel, threadTimestamp(event));
         const scopedSay = createSlackScopedSay(say, conversationScope);
 
-        if (
-          this.isLinkCommand('text' in event && typeof event.text === 'string' ? event.text : '')
-        ) {
+        if (this.isLinkCommand(event)) {
           this.loggerService.debug('[SlackBot] Link command allowed without linked account', {
             provider: 'slack',
             eventType: 'app_mention',
@@ -215,12 +214,7 @@ export class SlackBot implements Bot {
         }
       } catch {
         this.loggerService.error('[SlackBot] Mention handling failed');
-        await say({
-          text: 'GAIA could not process that request. Please try again.',
-          ...('thread_ts' in event && typeof event.thread_ts === 'string'
-            ? { thread_ts: event.thread_ts }
-            : {}),
-        });
+        await say(processingFailureReply(event));
       }
     });
 
@@ -343,7 +337,8 @@ export class SlackBot implements Bot {
     }
   }
 
-  private isLinkCommand(text: string): boolean {
+  private isLinkCommand(event: SlackMessageEvent): boolean {
+    const text = 'text' in event && typeof event.text === 'string' ? event.text : '';
     const normalized = text.replace(/^<@[^>]+>\s+/, '').trim();
 
     return normalized.split(/\s+/, 1)[0]?.toLowerCase() === '!link';
