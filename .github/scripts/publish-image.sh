@@ -31,37 +31,41 @@ esac
 
 # Prints the digest a reference points at, or nothing when it does not exist.
 digest_of() {
+  local reference=$1
   local result
-  if result=$(docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}' 2>&1); then
+  if result=$(docker buildx imagetools inspect "$reference" --format '{{.Manifest.Digest}}' 2>&1); then
     printf '%s' "$result"
   elif [[ "$result" == *": not found"* ]]; then
     return 0
   else
     echo "$result" >&2
-    fail "Could not inspect $1"
+    fail "Could not inspect $reference"
   fi
 }
 
 # Older latest tags have a single config. New releases must have both
 # architectures, with matching labels, even when retrying a partial mirror.
 image_configs() {
-  docker buildx imagetools inspect "$1" --format '{{json .Image}}'
+  local reference=$1
+  docker buildx imagetools inspect "$reference" --format '{{json .Image}}'
 }
 
 version_of() {
-  image_configs "$1" | jq -er '
+  local reference=$1
+  image_configs "$reference" | jq -er '
     (if .architecture then [.] else [.[]] end)
     | map(.config.Labels["org.opencontainers.image.version"]) | unique
     | select(length == 1) | .[0]'
 }
 
 verify_index() {
-  image_configs "$1" | jq -e --arg version "$IMAGE_VERSION" --arg revision "$IMAGE_REVISION" '
+  local reference=$1
+  image_configs "$reference" | jq -e --arg version "$IMAGE_VERSION" --arg revision "$IMAGE_REVISION" '
     [.[]] | (map(.architecture) | sort) == ["amd64", "arm64"] and
     all(.[]; .os == "linux" and
         .config.Labels["org.opencontainers.image.version"] == $version and
         .config.Labels["org.opencontainers.image.revision"] == $revision)' >/dev/null ||
-    fail "Missing platform or mismatched version/revision on $1"
+    fail "Missing platform or mismatched version/revision on $reference"
 }
 
 sources=()

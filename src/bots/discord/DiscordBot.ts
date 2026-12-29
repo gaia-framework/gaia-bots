@@ -1,5 +1,5 @@
 import { DiscordVoiceManagerService } from './services/DiscordVoiceManagerService.js';
-import { Client, Events, GatewayIntentBits, Interaction, MessageFlags, Partials } from 'discord.js';
+import { Client, type CommandInteraction, Events, GatewayIntentBits, Interaction, MessageFlags, Partials } from 'discord.js';
 import { once } from 'node:events';
 import { inject, injectable, optional } from 'inversify';
 import { DiscordMessageHandler } from './handlers/messages/DiscordMessageHandler.js';
@@ -53,6 +53,28 @@ export class DiscordBot implements Bot {
       ],
       partials: [Partials.Channel],
     });
+  }
+
+  private async reportCommandFailure(interaction: CommandInteraction, error: unknown): Promise<void> {
+    this.loggerService.error('[DiscordBot] Interaction handling failed');
+
+    const response = {
+      content:
+        botDeliveryFailureMessage(error) ??
+        'GAIA could not process that request. Please try again.',
+      allowedMentions: { parse: [] as never[] },
+    };
+    const logNoticeFailure = () => {
+      this.loggerService.error('[DiscordBot] Failed to send private error notice');
+    };
+
+    if (interaction.replied || interaction.deferred) {
+      await interaction.editReply(response).catch(logNoticeFailure);
+    } else {
+      await interaction
+        .reply({ ...response, flags: MessageFlags.Ephemeral })
+        .catch(logNoticeFailure);
+    }
   }
 
   async start() {
@@ -146,25 +168,7 @@ export class DiscordBot implements Bot {
           await interaction.editReply({ content: 'This command is not supported.' });
         }
       } catch (error: unknown) {
-        this.loggerService.error('[DiscordBot] Interaction handling failed');
-
-        const response = {
-          content:
-            botDeliveryFailureMessage(error) ??
-            'GAIA could not process that request. Please try again.',
-          allowedMentions: { parse: [] as never[] },
-        };
-        const logNoticeFailure = () => {
-          this.loggerService.error('[DiscordBot] Failed to send private error notice');
-        };
-
-        if (interaction.replied || interaction.deferred) {
-          await interaction.editReply(response).catch(logNoticeFailure);
-        } else {
-          await interaction
-            .reply({ ...response, flags: MessageFlags.Ephemeral })
-            .catch(logNoticeFailure);
-        }
+        await this.reportCommandFailure(interaction, error);
       }
     });
 

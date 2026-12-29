@@ -33,6 +33,14 @@ export class TelegramChatCommand implements TelegramCommand {
     private readonly transcription?: AudioTranscriptionService,
   ) {}
 
+  private audioFileName(message: TelegramCommandContext['message']): string {
+    if (message.audio && 'file_name' in message.audio && typeof message.audio.file_name === 'string') {
+      return message.audio.file_name;
+    }
+
+    return message.voice ? 'voice.ogg' : 'audio';
+  }
+
   async execute(context: TelegramCommandContext): Promise<unknown> {
     const message = context.message;
     this.loggerService.debug('[TelegramBot] Chat command received');
@@ -57,14 +65,7 @@ export class TelegramChatCommand implements TelegramCommand {
       const audio = message.voice ?? message.audio;
 
       if (audio) {
-        const fileName =
-          message.audio &&
-          'file_name' in message.audio &&
-          typeof message.audio.file_name === 'string'
-            ? message.audio.file_name
-            : message.voice
-              ? 'voice.ogg'
-              : 'audio';
+        const fileName = this.audioFileName(message);
         const contentType = audio.mime_type
           ?? (message.voice ? 'audio/ogg' : audioTypeFromFilename(fileName));
 

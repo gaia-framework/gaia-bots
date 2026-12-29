@@ -89,7 +89,7 @@ export async function createSlackMessageFixture(t: TestContext, options: Fixture
       response.end(JSON.stringify(value));
     };
 
-    if (method === 'GET' && url.pathname === '/slack-image') {
+    function sendFile() {
       if (request.headers.authorization !== 'Bearer xoxb-fixture-only') {
         reply({ message: 'Slack file token required' }, 403);
         return;
@@ -97,10 +97,9 @@ export async function createSlackMessageFixture(t: TestContext, options: Fixture
 
       response.writeHead(200, { 'Content-Type': 'image/png' });
       response.end(options.imageBytes ? Buffer.alloc(options.imageBytes) : 'fixture image');
-      return;
     }
 
-    if (method === 'POST' && url.pathname === '/api/v1/auth/external-session-exchanges') {
+    function exchange() {
       if (options.failure === 'exchange') {
         reply({ message: 'private fixture authentication detail' }, 401);
       } else if (options.linked === false) {
@@ -113,9 +112,10 @@ export async function createSlackMessageFixture(t: TestContext, options: Fixture
           expires_in: 3600,
         });
       }
-
-      return;
     }
+
+    if (method === 'GET' && url.pathname === '/slack-image') return sendFile();
+    if (method === 'POST' && url.pathname === '/api/v1/auth/external-session-exchanges') return exchange();
 
     if (method === 'POST' && url.pathname === '/api/v1/auth/external-link-tokens') {
       reply({ claimUrl: 'https://gaia.example.test/link/fixture-only' });
@@ -136,33 +136,37 @@ export async function createSlackMessageFixture(t: TestContext, options: Fixture
       return;
     }
 
-    if (method === 'POST' && url.pathname === '/api/v1/runs') {
-      if (options.failure === 'run') {
-        reply({ message: 'private fixture Run detail' }, 500);
+    serveRun();
+
+    function serveRun() {
+      if (method === 'POST' && url.pathname === '/api/v1/runs') {
+        if (options.failure === 'run') {
+          reply({ message: 'private fixture Run detail' }, 500);
+          return;
+        }
+
+        const runId = `run-${runs.size + 1}`;
+
+        runs.set(runId, body);
+        reply({ runId });
         return;
       }
 
-      const runId = `run-${runs.size + 1}`;
+      const match = /^\/api\/v1\/runs\/(run-\d+)(\/result)?$/.exec(url.pathname);
+      const run = match ? runs.get(match[1]) : undefined;
 
-      runs.set(runId, body);
-      reply({ runId });
-      return;
-    }
+      if (method === 'GET' && match && run) {
+        if (match[2]) {
+          reply({ message: { content: [{ type: 'text', text: options.responseText ?? 'Fixture response' }] } });
+        } else {
+          reply({ runId: match[1], status: 'completed' });
+        }
 
-    const match = /^\/api\/v1\/runs\/(run-\d+)(\/result)?$/.exec(url.pathname);
-    const run = match ? runs.get(match[1]) : undefined;
-
-    if (method === 'GET' && match && run) {
-      if (match[2]) {
-        reply({ message: { content: [{ type: 'text', text: options.responseText ?? 'Fixture response' }] } });
-      } else {
-        reply({ runId: match[1], status: 'completed' });
+        return;
       }
 
-      return;
+      reply({ message: 'unexpected fixture request' }, 404);
     }
-
-    reply({ message: 'unexpected fixture request' }, 404);
   });
 
   server.listen(0, '127.0.0.1');
@@ -240,17 +244,17 @@ export async function createSlackMessageFixture(t: TestContext, options: Fixture
   let sendAttempts = 0;
   const failedAttempts = typeof options.failSendAt === 'number'
     ? [options.failSendAt] : options.failSendAt ?? [];
-  const say: SayFn = async payload => {
+  const say: SayFn = payload => {
     sendAttempts++;
     attempted.push(payload);
 
-    if (failedAttempts.includes(sendAttempts)) throw new Error('Fixture send failed');
+    if (failedAttempts.includes(sendAttempts)) return Promise.reject(new Error('Fixture send failed'));
 
     sent.push(payload);
-    return {
+    return Promise.resolve({
       ok: true,
       ...(sendAttempts === options.warningSendAt ? { response_metadata: { warnings: ['message_truncated'] } } : {}),
-    } as Awaited<ReturnType<SayFn>>;
+    } as Awaited<ReturnType<SayFn>>);
   };
 
   async function emit(event: SlackEvent): Promise<void> {

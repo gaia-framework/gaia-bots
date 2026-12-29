@@ -53,15 +53,16 @@ export class DiscordChatCommand implements Command<DiscordCommandContext> {
         return 'Please provide a message.\n\n' + this.getHelpText();
       }
 
-      const images = this.extractImages(message.attachments);
+      const attachments = this.extractImages(message.attachments);
+      const images = attachments.length ? attachments : undefined;
 
-      if (images.length > 0) {
+      if (images) {
         this.loggerService.debug(`Discord message contains ${images.length} attachments`);
       }
 
       if (context.interactive) {
         await context.interactive.chat(parsed.message, {
-          images: images.length ? images : undefined,
+          images,
           polling: parsed.mode === 'run-poll',
           providerStreamingEnabled: parsed.providerStreamingEnabled,
         });
@@ -74,7 +75,7 @@ export class DiscordChatCommand implements Command<DiscordCommandContext> {
           session,
           conversationReference,
           parsed.message,
-          images.length > 0 ? images : undefined,
+          images,
           parsed.providerStreamingEnabled,
         );
       }
@@ -83,7 +84,7 @@ export class DiscordChatCommand implements Command<DiscordCommandContext> {
         session,
         conversationReference,
         parsed.message,
-        images.length > 0 ? images : undefined,
+        images,
         parsed.providerStreamingEnabled,
       );
     } catch (error: unknown) {
@@ -193,12 +194,8 @@ export class DiscordChatCommand implements Command<DiscordCommandContext> {
           this.loggerService.warn('Run was cancelled');
         },
         onError: (data) => {
-          const code =
-            typeof data?.errorCode === 'string'
-              ? data.errorCode
-              : typeof data?.code === 'string'
-                ? data.code
-                : 'unknown';
+          const fallback = typeof data?.code === 'string' ? data.code : 'unknown';
+          const code = typeof data?.errorCode === 'string' ? data.errorCode : fallback;
 
           this.loggerService.error(`Run stream failed: ${code}`);
         },

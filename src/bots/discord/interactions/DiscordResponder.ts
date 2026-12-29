@@ -24,11 +24,11 @@ function discordPayload(view: BotView) {
   const buttons = (view.buttons ?? []).map((button) => {
     const component = new ButtonBuilder().setLabel(button.label.slice(0, 80));
 
-    return button.url
-      ? component.setStyle(ButtonStyle.Link).setURL(button.url)
-      : component
-          .setStyle(button.danger ? ButtonStyle.Danger : ButtonStyle.Secondary)
-          .setCustomId(button.actionId!);
+    if (button.url) return component.setStyle(ButtonStyle.Link).setURL(button.url);
+
+    return component
+      .setStyle(button.danger ? ButtonStyle.Danger : ButtonStyle.Secondary)
+      .setCustomId(button.actionId!);
   });
   const components: ActionRowBuilder<ButtonBuilder>[] = [];
 
@@ -49,11 +49,11 @@ export function createDiscordResponder(target: Target): BotResponder {
   const user = target instanceof Message ? target.author : target.user;
   const isPrivate = !target.guildId;
 
-  const send = async (payload: ReturnType<typeof discordView>) => {
+  const send = (payload: ReturnType<typeof discordView>) => {
     if (target instanceof Message) return target.reply(payload);
     if (target.channel?.isSendable()) return target.channel.send(payload);
 
-    throw new Error('Discord channel cannot receive messages');
+    return Promise.reject(new Error('Discord channel cannot receive messages'));
   };
 
   return {

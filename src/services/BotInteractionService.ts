@@ -15,6 +15,7 @@ import { ModelService } from './ModelService.js';
 import {
   RunChatService,
   botRunFailureMessage,
+  type RunChatStreamResponse,
   type RunStreamHandlersWithLifecycle,
 } from './RunChatService.js';
 import type { LoggerService } from './interfaces/LoggerService.js';
@@ -188,19 +189,7 @@ export class BotInteractionService {
           options.providerStreamingEnabled,
         );
 
-        if (tracked) {
-          if (result.outcome === 'interrupted') {
-            await this.resume(tracked, session);
-          } else if (result.outcome === 'cancelled') {
-            await this.finishCancelledRun(
-              tracked,
-              session,
-              result.text ? [{ type: 'text', text: result.text }] : [],
-            );
-          } else {
-            await this.finish(tracked, session, result.outcome, normalizeBotOutput(result.result?.message));
-          }
-        }
+        if (tracked) await this.finishStream(tracked, session, result);
       }
     } catch (error) {
       this.logger.error('[BotControls] Chat could not complete');
@@ -215,6 +204,16 @@ export class BotInteractionService {
       }
     } finally {
       if (tracked) this.watcherSettled(tracked, session);
+    }
+  }
+
+  private async finishStream(tracked: TrackedRun, session: BotUserSession, result: RunChatStreamResponse): Promise<void> {
+    if (result.outcome === 'interrupted') {
+      await this.resume(tracked, session);
+    } else if (result.outcome === 'cancelled') {
+      await this.finishCancelledRun(tracked, session, result.text ? [{ type: 'text', text: result.text }] : []);
+    } else {
+      await this.finish(tracked, session, result.outcome, normalizeBotOutput(result.result?.message));
     }
   }
 
@@ -317,12 +316,10 @@ export class BotInteractionService {
         await this.deliver(tracked, content);
       }
 
-      const text =
-        outcome === 'cancelled'
-          ? cancellationNotice
-          : outcome === 'failed'
-            ? 'GAIA could not complete this request. Check the conversation in GAIA.'
-            : 'GAIA lost the connection before the response finished. Check the conversation in GAIA before trying again.';
+      const failureText = outcome === 'failed'
+        ? 'GAIA could not complete this request. Check the conversation in GAIA.'
+        : 'GAIA lost the connection before the response finished. Check the conversation in GAIA before trying again.';
+      const text = outcome === 'cancelled' ? cancellationNotice : failureText;
 
       await tracked.progress.finish({
         text,
@@ -649,15 +646,10 @@ export class BotInteractionService {
     } else if (snapshot.status === 'cancelled') {
       await this.finishCancelledRun(tracked, session, tracked.partial);
     } else {
-      await this.finish(
-        tracked,
-        session,
-        snapshot.statusDetail === 'waiting_for_approval'
-          ? 'approval_required'
-          : snapshot.status === 'failed'
-            ? 'failed'
-            : 'interrupted',
-      );
+      const fallback = snapshot.status === 'failed' ? 'failed' : 'interrupted';
+      const outcome = snapshot.statusDetail === 'waiting_for_approval' ? 'approval_required' : fallback;
+
+      await this.finish(tracked, session, outcome);
     }
   }
 
@@ -745,11 +737,10 @@ export class BotInteractionService {
     const output = normalizeBotOutput(content).filter(
       (item) => item.type !== 'text' || item.text.trim().length > 0,
     );
-    const notice = output.length
-      ? 'Generation stopped — partial response.'
-      : resultUnavailable
-        ? 'Generation stopped. The saved response could not be loaded. Check the conversation in GAIA before trying again.'
-        : 'Generation stopped.';
+    const fallback = resultUnavailable
+      ? 'Generation stopped. The saved response could not be loaded. Check the conversation in GAIA before trying again.'
+      : 'Generation stopped.';
+    const notice = output.length ? 'Generation stopped — partial response.' : fallback;
 
     await this.finish(tracked, session, 'cancelled', output, notice);
   }

@@ -13,7 +13,7 @@ export class WinstonLoggerService implements LoggerService {
 
   private createWinstonLogger(): winston.Logger {
     const logFormat = winston.format.printf(({ level, message, timestamp, ...meta }) => {
-      const metaString = typeof meta === 'string' ? meta : Object.keys(meta).length ? this.safeStringify(meta) : '';
+      const metaString = Object.keys(meta).length ? this.safeStringify(meta) : '';
       return `[${timestamp}] [${level}] [Bot]: ${message} ${metaString}`;
     });
 

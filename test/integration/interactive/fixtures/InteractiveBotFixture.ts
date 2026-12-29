@@ -157,7 +157,7 @@ export async function interactiveFixture(
       response.end(JSON.stringify(value));
     };
 
-    if (path.endsWith('/auth/external-session-exchanges')) {
+    function exchange() {
       json(
         linked
           ? {
@@ -168,30 +168,21 @@ export async function interactiveFixture(
           }
           : { linked: false },
       );
-
-      return;
     }
 
-    if (path.endsWith('/conversations')) {
+    function conversation() {
       if (method === 'POST') {
         conversationExists = true;
         conversationModel = String(body.model);
       }
 
-      json(
-        method === 'GET'
-          ? {
-            conversations: conversationExists
-              ? [{ id: 'conversation-one', model: conversationModel }]
-              : [],
-          }
-          : { id: 'conversation-one', model: conversationModel },
-      );
+      const current = { id: 'conversation-one', model: conversationModel };
+      const conversations = conversationExists ? [current] : [];
 
-      return;
+      json(method === 'GET' ? { conversations } : current);
     }
 
-    if (path.endsWith('/models')) {
+    function models() {
       json({
         models: (
           options.models ?? Array.from({ length: 12 }, (_, index) => `provider/model-${index}`)
@@ -201,27 +192,21 @@ export async function interactiveFixture(
         })),
         defaultModel: 'provider/model-0',
       });
-
-      return;
     }
 
-    if (path.endsWith('/model') || path.endsWith('/clear')) {
+    function updateConversation() {
       if (path.endsWith('/model')) conversationModel = String(body.model);
 
       json({});
-
-      return;
     }
 
-    if (path.endsWith('/runs')) {
+    function runs() {
       json(
         method === 'POST' ? { runId: run.id, conversationId: run.conversationId } : { runs: [run] },
       );
-
-      return;
     }
 
-    if (path.endsWith('/approve') || path.endsWith('/reject')) {
+    function decide() {
       approval.status = path.endsWith('/approve') ? 'approved' : 'rejected';
 
       if (options.holdAfterResume) {
@@ -231,11 +216,9 @@ export async function interactiveFixture(
       }
 
       json({ status: approval.status });
-
-      return;
     }
 
-    if (path.endsWith('/cancel')) {
+    function cancel() {
       if (options.stallCancellation) return;
 
       run.status = 'cancelled';
@@ -251,11 +234,9 @@ export async function interactiveFixture(
       }
 
       json({ runId: run.id, status: run.status });
-
-      return;
     }
 
-    if (path.endsWith('/recovery')) {
+    function recover() {
       recoveryReads++;
 
       if (options.cancelOnRecovery) run.status = 'cancelled';
@@ -283,11 +264,9 @@ export async function interactiveFixture(
             ? approval
             : null,
       });
-
-      return;
     }
 
-    if (path.endsWith('/result')) {
+    function result() {
       if (options.failResult) {
         response.writeHead(503);
         response.end();
@@ -303,24 +282,28 @@ export async function interactiveFixture(
           webSources: options.resultWebSources,
         },
       });
-
-      return;
     }
 
-    if (path.endsWith('/events')) {
+    function events() {
       response.writeHead(200, { 'content-type': 'text/event-stream' });
 
       if (mode === 'approval' && approval.status === 'pending') {
         firstStream = false;
         run.statusDetail = 'waiting_for_approval';
         response.end(event('approval.required', approval));
-      } else if (mode === 'interrupted' && firstStream) {
+        return;
+      }
+
+      if (mode === 'interrupted' && firstStream) {
         firstStream = false;
 
         if (options.cancelBeforeResume) run.status = 'cancelled';
 
         response.end();
-      } else if (options.closeResumedStream) {
+        return;
+      }
+
+      if (options.closeResumedStream) {
         const delta = options.resumedCloseText;
 
         if (delta) {
@@ -330,7 +313,10 @@ export async function interactiveFixture(
         } else {
           response.end();
         }
-      } else if (mode === 'held' || options.holdAfterResume) {
+        return;
+      }
+
+      if (mode === 'held' || options.holdAfterResume) {
         partialText += 'Retained partial answer';
         latestSequence++;
         response.write(
@@ -342,9 +328,18 @@ export async function interactiveFixture(
         complete();
         response.end(event('run.completed', {}));
       }
-
-      return;
     }
+
+    if (path.endsWith('/auth/external-session-exchanges')) return exchange();
+    if (path.endsWith('/conversations')) return conversation();
+    if (path.endsWith('/models')) return models();
+    if (path.endsWith('/model') || path.endsWith('/clear')) return updateConversation();
+    if (path.endsWith('/runs')) return runs();
+    if (path.endsWith('/approve') || path.endsWith('/reject')) return decide();
+    if (path.endsWith('/cancel')) return cancel();
+    if (path.endsWith('/recovery')) return recover();
+    if (path.endsWith('/result')) return result();
+    if (path.endsWith('/events')) return events();
 
     json({
       ...run,

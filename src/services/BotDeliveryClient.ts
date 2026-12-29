@@ -321,15 +321,18 @@ export class BotDeliveryClient {
   }
 }
 
+function platformStatus(record: Record<string, unknown>, response: Record<string, unknown>): number | undefined {
+  if (typeof record.errorCode === "number") return record.errorCode;
+  if (typeof record.status === "number") return record.status;
+  if (typeof record.statusCode === "number") return record.statusCode;
+  return typeof response.statusCode === "number" ? response.statusCode : undefined;
+}
+
 export function classifyPlatformDeliveryFailure(error: unknown): BotDeliveryFailure {
   const record = error && typeof error === "object" ? error as Record<string, unknown> : {};
   const response = record.response && typeof record.response === "object"
     ? record.response as Record<string, unknown> : {};
-  const status = typeof record.errorCode === "number" ? record.errorCode
-    : typeof record.status === "number"
-    ? record.status
-    : typeof record.statusCode === "number" ? record.statusCode
-    : typeof response.statusCode === "number" ? response.statusCode : undefined;
+  const status = platformStatus(record, response);
   const code = typeof record.code === "string" ? record.code : "";
   if (status === 404 || status === 403 || code === "10003" || code === "50013") {
     return new BotDeliveryFailure("platform_target_unavailable", false, "not_sent");

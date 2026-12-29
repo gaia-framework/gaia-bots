@@ -53,91 +53,92 @@ export class SlackBot implements Bot {
     if (this.controls) this.registerControls();
 
     this.app.message(async ({ message, say, client }) => {
-      if (message.channel_type === 'im' && (!message.subtype || message.subtype === 'file_share')) {
-        try {
-          const slackUserId = message.user;
+      if (message.channel_type !== 'im') return;
+      if (message.subtype && message.subtype !== 'file_share') return;
 
-          if (!slackUserId) return;
+      try {
+        const slackUserId = message.user;
 
-          const conversationScope = createSlackConversationScope(
+        if (!slackUserId) return;
+
+        const conversationScope = createSlackConversationScope(
+          message.channel,
+          'thread_ts' in message && typeof message.thread_ts === 'string'
+            ? message.thread_ts
+            : undefined,
+        );
+        const scopedSay = createSlackScopedSay(say, conversationScope);
+
+        if (
+          this.isLinkCommand(
+            'text' in message && typeof message.text === 'string' ? message.text : '',
+          )
+        ) {
+          this.loggerService.debug('[SlackBot] Link command allowed without linked account', {
+            provider: 'slack',
+            eventType: 'dm',
+          });
+          await this.messageHandler.handle({
+            message,
+            userId: '',
+            providerUsername: await this.getLinkDisplayName(client, slackUserId),
+            conversationScope,
+            say: scopedSay,
+          });
+
+          return;
+        }
+
+        const lookup = await this.userService.lookupExternalUser('slack', slackUserId);
+
+        if (!lookup.linked) {
+          this.loggerService.debug('[SlackBot] DM blocked because account is not linked', {
+            provider: 'slack',
+            eventType: 'dm',
+          });
+          await scopedSay(this.linkRequiredMessage);
+
+          return;
+        }
+
+        const interactive = this.controls?.context(
+          lookup.session,
+          conversationScope.reference,
+          createSlackResponder(
+            client,
             message.channel,
-            'thread_ts' in message && typeof message.thread_ts === 'string'
-              ? message.thread_ts
-              : undefined,
-          );
-          const scopedSay = createSlackScopedSay(say, conversationScope);
+            slackUserId,
+            true,
+            conversationScope.threadTs,
+            this.ephemeralThreads,
+          ),
+        );
+        const control = parseBotControlCommand('text' in message ? (message.text ?? '') : '');
 
-          if (
-            this.isLinkCommand(
-              'text' in message && typeof message.text === 'string' ? message.text : '',
-            )
-          ) {
-            this.loggerService.debug('[SlackBot] Link command allowed without linked account', {
-              provider: 'slack',
-              eventType: 'dm',
-            });
-            await this.messageHandler.handle({
-              message,
-              userId: '',
-              providerUsername: await this.getLinkDisplayName(client, slackUserId),
-              conversationScope,
-              say: scopedSay,
-            });
+        if (control && interactive && this.controls) {
+          await this.controls.command(interactive, control.name, control.argument);
 
-            return;
-          }
+          return;
+        }
 
-          const lookup = await this.userService.lookupExternalUser('slack', slackUserId);
-
-          if (!lookup.linked) {
-            this.loggerService.debug('[SlackBot] DM blocked because account is not linked', {
-              provider: 'slack',
-              eventType: 'dm',
-            });
-            await scopedSay(this.linkRequiredMessage);
-
-            return;
-          }
-
-          const interactive = this.controls?.context(
-            lookup.session,
-            conversationScope.reference,
-            createSlackResponder(
-              client,
-              message.channel,
-              slackUserId,
-              true,
-              conversationScope.threadTs,
-              this.ephemeralThreads,
-            ),
-          );
-          const control = parseBotControlCommand('text' in message ? (message.text ?? '') : '');
-
-          if (control && interactive && this.controls) {
-            await this.controls.command(interactive, control.name, control.argument);
-
-            return;
-          }
-
-          if (this.messageHandler.canHandle(message)) {
-            await this.messageHandler.handle({
-              message,
-              userId: lookup.id,
-              botSession: lookup.session,
-              conversationScope,
-              say: scopedSay,
-              interactive,
-            });
-          }
-        } catch {
-          this.loggerService.error('[SlackBot] DM handling failed');
-          await say({
-            text: 'GAIA could not process that request. Please try again.',
-            ...('thread_ts' in message && typeof message.thread_ts === 'string'
-              ? { thread_ts: message.thread_ts }
-              : {}),
+        if (this.messageHandler.canHandle(message)) {
+          await this.messageHandler.handle({
+            message,
+            userId: lookup.id,
+            botSession: lookup.session,
+            conversationScope,
+            say: scopedSay,
+            interactive,
           });
         }
+      } catch {
+        this.loggerService.error('[SlackBot] DM handling failed');
+        await say({
+          text: 'GAIA could not process that request. Please try again.',
+          ...('thread_ts' in message && typeof message.thread_ts === 'string'
+            ? { thread_ts: message.thread_ts }
+            : {}),
+        });
       }
     });
 

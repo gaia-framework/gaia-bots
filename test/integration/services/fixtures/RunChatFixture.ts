@@ -43,6 +43,40 @@ export async function runChatFixture(t: TestContext, options: FixtureOptions = {
     body: Record<string, unknown>;
     authorization?: string;
   }[] = [];
+  function runResponse(path: string, method?: string) {
+    if (path.endsWith('/conversations')) {
+      if (method === 'POST') return { id: 'conversation-fixture' };
+
+      return { conversations: options.existingConversation === false ? [] : [{ id: 'conversation-fixture' }] };
+    }
+
+    if (path.endsWith('/runs') && method === 'POST') return { runId: 'run-fixture' };
+
+    if (path.endsWith('/result')) {
+      if (options.failResult) return undefined;
+
+      return {
+        message: options.emptyResult
+          ? null
+          : {
+            content: options.resultContent ?? [{ type: 'text', text: 'Canonical answer' }],
+            webSources: options.resultWebSources,
+          },
+      };
+    }
+
+    if (options.failStateLookup) return undefined;
+
+    return {
+      id: 'run-fixture',
+      status: options.status ?? 'running',
+      statusDetail: options.statusDetail,
+      errorCode: 'fixture_failure',
+      errorMessage: 'Fixture execution failed',
+      errorRetryable: false,
+    };
+  }
+
   const server = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
 
@@ -78,48 +112,13 @@ export async function runChatFixture(t: TestContext, options: FixtureOptions = {
       return;
     }
 
-    let payload: unknown;
+    const payload = runResponse(path, request.method);
 
-    if (path.endsWith('/conversations')) {
-      payload =
-        request.method === 'POST'
-          ? { id: 'conversation-fixture' }
-          : {
-            conversations:
-              options.existingConversation === false ? [] : [{ id: 'conversation-fixture' }],
-          };
-    } else if (path.endsWith('/runs') && request.method === 'POST') {
-      payload = { runId: 'run-fixture' };
-    } else if (path.endsWith('/result')) {
-      if (options.failResult) {
-        response.writeHead(503);
-        response.end();
-
-        return;
-      }
-
-      payload = {
-        message: options.emptyResult
-          ? null
-          : {
-            content: options.resultContent ?? [{ type: 'text', text: 'Canonical answer' }],
-            webSources: options.resultWebSources,
-          },
-      };
-    } else if (options.failStateLookup) {
+    if (payload === undefined) {
       response.writeHead(503);
       response.end();
 
       return;
-    } else {
-      payload = {
-        id: 'run-fixture',
-        status: options.status ?? 'running',
-        statusDetail: options.statusDetail,
-        errorCode: 'fixture_failure',
-        errorMessage: 'Fixture execution failed',
-        errorRetryable: false,
-      };
     }
 
     response.writeHead(200, { 'content-type': 'application/json' });

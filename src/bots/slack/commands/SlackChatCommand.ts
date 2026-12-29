@@ -51,56 +51,10 @@ export class SlackChatCommand implements SlackMessageCommand {
     }
 
     const rawCommandText = context.commandText ?? message.text ?? '';
-    let userMessage = context.argsText ?? commandArguments(rawCommandText, this.prefix);
+    const prompt = context.argsText ?? commandArguments(rawCommandText, this.prefix);
 
     try {
-      const attachments: readonly unknown[] =
-        'files' in message && Array.isArray(message.files) ? message.files : [];
-      const files = attachments.filter((file): file is SlackImageFile => this.isImageFile(file));
-
-      if (files.length > MAX_MESSAGE_IMAGES) {
-        throw new AttachmentDownloadError(`Send at most ${MAX_MESSAGE_IMAGES} images per message.`);
-      }
-
-      const images: RunChatImageInput[] = [];
-
-      const audio = attachments.map(slackAudioAttachment).filter((file) => file !== undefined);
-
-      if (audio.length > 4)
-        throw new AttachmentDownloadError('Send at most four audio attachments per message.');
-
-      if (audio.length) {
-        if (!this.transcription) throw new Error('Audio transcription is unavailable');
-
-        const transcripts: string[] = [];
-
-        for (const attachment of audio) {
-          transcripts.push(
-            await this.transcription.transcribe(
-              {
-                ...attachment,
-                headers: { Authorization: `Bearer ${config.slackBotToken}` },
-              },
-              requireBotUserSession(context.botSession),
-            ),
-          );
-        }
-
-        userMessage = audioPrompt(userMessage, transcripts);
-      }
-
-      for (const file of files) {
-        const buffer = await this.fetchSlackFileAsBuffer(
-          file.url_private_download,
-          config.slackBotToken,
-        );
-
-        images.push({
-          type: 'base64',
-          data: buffer.toString('base64'),
-          mimeType: file.mimetype,
-        });
-      }
+      const { userMessage, images } = await this.prepareAttachments(context, prompt);
 
       if (!userMessage.trim() && images.length === 0) {
         return;
@@ -158,6 +112,59 @@ export class SlackChatCommand implements SlackMessageCommand {
         this.loggerService.error('[SlackBot] Failed to send bounded error notice');
       }
     }
+  }
+
+  private async prepareAttachments(context: SlackMessageHandlerContext, userMessage: string) {
+    const { message } = context;
+    const attachments: readonly unknown[] =
+      'files' in message && Array.isArray(message.files) ? message.files : [];
+    const files = attachments.filter((file): file is SlackImageFile => this.isImageFile(file));
+
+    if (files.length > MAX_MESSAGE_IMAGES) {
+      throw new AttachmentDownloadError(`Send at most ${MAX_MESSAGE_IMAGES} images per message.`);
+    }
+
+    const images: RunChatImageInput[] = [];
+
+    const audio = attachments.map(slackAudioAttachment).filter((file) => file !== undefined);
+
+    if (audio.length > 4)
+      throw new AttachmentDownloadError('Send at most four audio attachments per message.');
+
+    if (audio.length) {
+      if (!this.transcription) throw new Error('Audio transcription is unavailable');
+
+      const transcripts: string[] = [];
+
+      for (const attachment of audio) {
+        transcripts.push(
+          await this.transcription.transcribe(
+            {
+              ...attachment,
+              headers: { Authorization: `Bearer ${config.slackBotToken}` },
+            },
+            requireBotUserSession(context.botSession),
+          ),
+        );
+      }
+
+      userMessage = audioPrompt(userMessage, transcripts);
+    }
+
+    for (const file of files) {
+      const buffer = await this.fetchSlackFileAsBuffer(
+        file.url_private_download,
+        config.slackBotToken,
+      );
+
+      images.push({
+        type: 'base64',
+        data: buffer.toString('base64'),
+        mimeType: file.mimetype,
+      });
+    }
+
+    return { userMessage, images };
   }
 
   private isImageFile(file: unknown): file is SlackImageFile {

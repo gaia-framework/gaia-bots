@@ -84,7 +84,8 @@ export class DiscordTextFileHandler extends DiscordAbstractFileHandler<DiscordMe
       } else {
         const commandArguments = commandText.slice(commandPrefix.length).trimStart();
 
-        message.content = `${commandPrefix} ${commandArguments ? `${commandArguments} ` : ''}${fileContent}`;
+        const argumentsPrefix = commandArguments ? `${commandArguments} ` : '';
+    message.content = `${commandPrefix} ${argumentsPrefix}${fileContent}`;
       }
 
       if (!hasCommand) throw new Error('Unsupported text command');
