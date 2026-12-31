@@ -1,6 +1,6 @@
 export function parseCommandInput(text: string) {
   const commandText = text.trim();
-  const token = commandText.match(/^\S+/)?.[0] ?? '';
+  const token = /^\S+/.exec(commandText)?.[0] ?? '';
   const explicit = token.startsWith('!');
 
   return {

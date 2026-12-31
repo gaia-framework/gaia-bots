@@ -58,11 +58,13 @@ export class TelegramPollingClient extends EventEmitter<TelegramEvents> {
   get api(): Api {
     // The shared mediator can resolve this client before Telegram configuration is validated.
     // Delivery retries belong to GAIA's acknowledgement protocol, never the provider transport.
-    return this.apiClient ??= new Api(this.token, {
+    this.apiClient ??= new Api(this.token, {
       ...this.options,
       timeoutMs: 30_000,
       maxRetries: 0,
     });
+
+    return this.apiClient;
   }
 
   startPolling(options: { restart?: boolean } = {}): Promise<void> {

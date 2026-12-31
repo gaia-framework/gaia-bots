@@ -10,7 +10,7 @@ import { BotInteractionService } from '../services/BotInteractionService.js';
 export class BotInitializer {
   constructor(
     @inject(TYPES.LoggerService) private readonly logger: LoggerService,
-    @multiInject(TYPES.Bot) @optional() private bots: Bot[] = [],
+    @multiInject(TYPES.Bot) @optional() private readonly bots: Bot[] = [],
     @inject(TYPES.BotInteractionService)
     @optional()
     private readonly controls?: BotInteractionService,
@@ -21,21 +21,21 @@ export class BotInitializer {
     let failed = 0;
 
     for (const bot of this.bots) {
-      if (bot.enabled) {
-        try {
-          await bot.start();
-          started++;
-        } catch (error) {
-          failed++;
-          this.logger.error(`Bot initialization failed (${bot.name ?? 'adapter'})`, {
-            reason: error instanceof BotConfigurationError ? error.message : 'adapter_start_failed',
-          });
+      if (!bot.enabled) continue;
 
-          try {
-            await bot.stop?.();
-          } catch {
-            this.logger.error('Failed adapter cleanup failed');
-          }
+      try {
+        await bot.start();
+        started++;
+      } catch (error) {
+        failed++;
+        this.logger.error(`Bot initialization failed (${bot.name ?? 'adapter'})`, {
+          reason: error instanceof BotConfigurationError ? error.message : 'adapter_start_failed',
+        });
+
+        try {
+          await bot.stop?.();
+        } catch {
+          this.logger.error('Failed adapter cleanup failed');
         }
       }
     }

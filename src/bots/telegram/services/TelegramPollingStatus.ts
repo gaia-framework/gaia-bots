@@ -7,6 +7,16 @@ function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' ? value as Record<string, unknown> : {};
 }
 
+function pollingFailureReason(status: number | undefined, code: string): string {
+  if (status === 409) return 'polling_conflict';
+  if (status === 429) return 'rate_limited';
+  if (status === 401) return 'invalid_bot_token';
+  if (status === 403) return 'forbidden';
+  if (status !== undefined && status >= 500) return 'telegram_unavailable';
+  if (['EFATAL', 'EFETCH', 'ETIMEOUT'].includes(code)) return 'transport_failure';
+  return code === 'EPARSE' ? 'invalid_response' : 'telegram_request_failed';
+}
+
 export function classifyTelegramPollingError(error: unknown) {
   const failure = record(error);
   const response = record(failure.response);
@@ -16,14 +26,7 @@ export function classifyTelegramPollingError(error: unknown) {
     && candidateStatus >= 100 && candidateStatus <= 599 ? candidateStatus : undefined;
   const code = typeof failure.code === 'string' && ['ETELEGRAM', 'EFETCH', 'ETIMEOUT', 'EFATAL', 'EPARSE'].includes(failure.code)
     ? failure.code : 'unknown';
-  const reason = status === 409 ? 'polling_conflict'
-    : status === 429 ? 'rate_limited'
-      : status === 401 ? 'invalid_bot_token'
-        : status === 403 ? 'forbidden'
-          : status !== undefined && status >= 500 ? 'telegram_unavailable'
-            : ['EFATAL', 'EFETCH', 'ETIMEOUT'].includes(code) ? 'transport_failure'
-              : code === 'EPARSE' ? 'invalid_response'
-                : 'telegram_request_failed';
+  const reason = pollingFailureReason(status, code);
   const retryAfter = record(failure.parameters ?? body.parameters).retry_after;
   const retryAfterMs = status === 429 && typeof retryAfter === 'number'
     && Number.isFinite(retryAfter) && retryAfter > 0

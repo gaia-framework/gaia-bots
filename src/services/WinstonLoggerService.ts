@@ -5,7 +5,7 @@ import { LoggerService } from './interfaces/LoggerService.js';
 
 @injectable()
 export class WinstonLoggerService implements LoggerService {
-  private logger: winston.Logger;
+  private readonly logger: winston.Logger;
 
   constructor() {
     this.logger = this.createWinstonLogger();
@@ -13,7 +13,7 @@ export class WinstonLoggerService implements LoggerService {
 
   private createWinstonLogger(): winston.Logger {
     const logFormat = winston.format.printf(({ level, message, timestamp, ...meta }) => {
-      const metaString = typeof meta === 'string' ? meta : Object.keys(meta).length ? this.safeStringify(meta) : '';
+      const metaString = Object.keys(meta).length ? this.safeStringify(meta) : '';
       return `[${timestamp}] [${level}] [Bot]: ${message} ${metaString}`;
     });
 

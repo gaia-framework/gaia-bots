@@ -173,17 +173,7 @@ export class DiscordLiveConnection {
     }
     switch (type) {
       case 'voice.session.ready':
-        if ((recoverSessionId && (event.sessionId !== recoverSessionId || event.epoch <= (this.admitted?.epoch ?? 0))) ||
-            (payload.transport && payload.transport !== 'websocket')) {
-          this.recovery.fail('GAIA could not recover the same WebSocket voice call.');
-          return;
-        }
-        this.admitted = { id: event.sessionId, epoch: event.epoch };
-        this.recovery.ready(event.sessionId);
-        this.nextFrameAt = performance.now() + FRAME_MS;
-        this.scheduleMicrophone();
-        this.initial?.resolve();
-        this.initial = undefined;
+        this.admitSession(event, recoverSessionId);
         break;
       case 'voice.session.media':
         this.recovery.fail('GAIA requires WebRTC. Enable WebSocket voice transport for Discord.');
@@ -202,11 +192,30 @@ export class DiscordLiveConnection {
         else this.recovery.fail('GAIA ended the voice call.');
         break;
       case 'voice.error':
-        if (payload.fatal !== true) break;
-        if (payload.code === 'voice_session_owned' && recoverSessionId) this.recovery.lost();
-        else this.recovery.fail('GAIA could not continue the Live voice call.');
+        this.handleVoiceError(payload, recoverSessionId);
         break;
     }
+  }
+
+  private handleVoiceError(payload: Record<string, unknown>, recoverSessionId?: string): void {
+    if (payload.fatal !== true) return;
+    if (payload.code === 'voice_session_owned' && recoverSessionId) this.recovery.lost();
+    else this.recovery.fail('GAIA could not continue the Live voice call.');
+  }
+
+  private admitSession(event: VoiceSessionEvent, recoverSessionId?: string): void {
+    const { payload } = event;
+    if ((recoverSessionId && (event.sessionId !== recoverSessionId || event.epoch <= (this.admitted?.epoch ?? 0))) ||
+        (payload.transport && payload.transport !== 'websocket')) {
+      this.recovery.fail('GAIA could not recover the same WebSocket voice call.');
+      return;
+    }
+    this.admitted = { id: event.sessionId, epoch: event.epoch };
+    this.recovery.ready(event.sessionId);
+    this.nextFrameAt = performance.now() + FRAME_MS;
+    this.scheduleMicrophone();
+    this.initial?.resolve();
+    this.initial = undefined;
   }
 
   private receiveAudio(payload: Record<string, unknown>): void {

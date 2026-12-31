@@ -66,22 +66,14 @@ export const botRunFailureMessage = (error: unknown): string => {
 export const runChatFailureFromPayload = (value: unknown, runId?: string): RunChatFailure => {
   const payload = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 
+  const code = typeof payload.code === 'string' ? payload.code : 'ai_execution_failed';
+  const message = typeof payload.message === 'string' ? payload.message : 'GAIA could not complete that request.';
+  const retryable = typeof payload.retryable === 'boolean' && payload.retryable;
+
   return new RunChatFailure(
-    typeof payload.errorCode === 'string'
-      ? payload.errorCode
-      : typeof payload.code === 'string'
-        ? payload.code
-        : 'ai_execution_failed',
-    typeof payload.errorMessage === 'string'
-      ? payload.errorMessage
-      : typeof payload.message === 'string'
-        ? payload.message
-        : 'GAIA could not complete that request.',
-    typeof payload.errorRetryable === 'boolean'
-      ? payload.errorRetryable
-      : typeof payload.retryable === 'boolean'
-        ? payload.retryable
-        : false,
+    typeof payload.errorCode === 'string' ? payload.errorCode : code,
+    typeof payload.errorMessage === 'string' ? payload.errorMessage : message,
+    typeof payload.errorRetryable === 'boolean' ? payload.errorRetryable : retryable,
     runId,
   );
 };
@@ -89,10 +81,10 @@ export const runChatFailureFromPayload = (value: unknown, runId?: string): RunCh
 @injectable()
 export class RunChatService {
   constructor(
-    @inject(TYPES.AuthService) private tokenService: AuthService,
-    @inject(TYPES.ConversationService) private conversationService: ConversationService,
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.GaiaFrameworkClient) private gaiaFrameworkClient: GaiaFrameworkClient,
+    @inject(TYPES.AuthService) private readonly tokenService: AuthService,
+    @inject(TYPES.ConversationService) private readonly conversationService: ConversationService,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.GaiaFrameworkClient) private readonly gaiaFrameworkClient: GaiaFrameworkClient,
   ) {}
 
   async sendMessageWithRun(
@@ -262,34 +254,11 @@ export class RunChatService {
         stream = { assistantText: partialText, reasoningText: '' };
       }
 
-      let outcome: RunChatStreamResponse['outcome'];
-
-      if (stream.terminalEvent === 'run.failed' || stream.terminalEvent === 'error') {
-        throw runChatFailureFromPayload(stream.terminalPayload, run.runId);
-      }
-
-      if (stream.approvalRequired) {
-        outcome = 'approval_required';
-      } else if (stream.terminalEvent === 'run.completed') {
-        outcome = 'completed';
-      } else if (stream.terminalEvent === 'run.cancelled') {
-        outcome = 'cancelled';
-      } else {
-        const state = await this.readRunAfterInterruption(session, run.runId);
-
-        if (state?.status === 'failed') {
-          throw runChatFailureFromPayload(state, run.runId);
-        }
-
-        outcome =
-          state?.status === 'completed'
-            ? 'completed'
-            : state?.status === 'cancelled'
-              ? 'cancelled'
-              : state?.statusDetail === 'waiting_for_approval'
-                ? 'approval_required'
-                : 'interrupted';
-      }
+      const terminal = this.streamOutcome(stream, run.runId);
+      const outcome = terminal ?? this.recoveredOutcome(
+        await this.readRunAfterInterruption(session, run.runId),
+        run.runId,
+      );
 
       let result: RunResultResponse | null = null;
 
@@ -328,6 +297,23 @@ export class RunChatService {
 
       throw error;
     }
+  }
+
+  private streamOutcome(stream: StreamRunEventsResult, runId: string): RunChatStreamResponse['outcome'] | undefined {
+    if (stream.terminalEvent === 'run.failed' || stream.terminalEvent === 'error') {
+      throw runChatFailureFromPayload(stream.terminalPayload, runId);
+    }
+
+    if (stream.approvalRequired) return 'approval_required';
+    if (stream.terminalEvent === 'run.completed') return 'completed';
+    if (stream.terminalEvent === 'run.cancelled') return 'cancelled';
+    return undefined;
+  }
+
+  private recoveredOutcome(state: RunDto | null | undefined, runId: string): RunChatStreamResponse['outcome'] {
+    if (state?.status === 'failed') throw runChatFailureFromPayload(state, runId);
+    if (state?.status === 'completed' || state?.status === 'cancelled') return state.status;
+    return state?.statusDetail === 'waiting_for_approval' ? 'approval_required' : 'interrupted';
   }
 
   private async createRun(

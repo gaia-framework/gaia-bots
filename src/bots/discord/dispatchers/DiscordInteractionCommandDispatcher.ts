@@ -9,11 +9,11 @@ import { LoggerService } from "../../../services/interfaces/LoggerService.js";
 
 @injectable()
 export class DiscordInteractionCommandDispatcher {
-  private commandRegistry: Map<string, DiscordInteractionCommand>;
+  private readonly commandRegistry: Map<string, DiscordInteractionCommand>;
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.MediatorFactory) private mediatorFactory: MediatorFactory,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.MediatorFactory) private readonly mediatorFactory: MediatorFactory,
     @multiInject(TYPES.DiscordInteractionCommand) commands: DiscordInteractionCommand[],
   ) {
     this.commandRegistry = new Map(

@@ -21,35 +21,10 @@ export async function sendBotDeliveryText(
   let offset = 0;
 
   while (offset < text.length) {
-    let end = Math.min(offset + maxLength, text.length);
+    const boundary = nextChunk(text, offset, maxLength, preferLineBreaks, links, linkIndex);
+    const { end } = boundary;
 
-    if (preferLineBreaks && end < text.length) {
-      const lineEnd = text.lastIndexOf('\n', end - 1) + 1;
-
-      if (lineEnd > offset) end = lineEnd;
-    }
-
-    // Keep a link in one platform message whenever the platform limit permits it.
-    while (linkIndex < links.length && links[linkIndex].end <= end) linkIndex++;
-
-    const crossing = links[linkIndex];
-
-    if (crossing && crossing.start < end && crossing.end - crossing.start <= maxLength
-      && crossing.start >= offset) end = crossing.start === offset ? crossing.end : crossing.start;
-
-    while (linkIndex < links.length && links[linkIndex].end <= end) linkIndex++;
-
-    end = retainSeparatorWithText(text, offset, end, maxLength, links, linkIndex);
-
-    while (linkIndex > 0 && links[linkIndex - 1].end > end) linkIndex--;
-
-    // Keep UTF-16 surrogate pairs intact at a platform message boundary.
-    if (
-      end < text.length &&
-      /[\uD800-\uDBFF]/.test(text[end - 1]) &&
-      /[\uDC00-\uDFFF]/.test(text[end])
-    )
-      end--;
+    linkIndex = boundary.linkIndex;
 
     try {
       await send(text.slice(offset, end));
@@ -64,6 +39,54 @@ export async function sendBotDeliveryText(
   }
 }
 
+function nextChunk(
+  text: string, offset: number, maxLength: number, preferLineBreaks: boolean,
+  links: readonly BotTextLink[], linkIndex: number,
+) {
+  let end = Math.min(offset + maxLength, text.length);
+
+  if (preferLineBreaks && end < text.length) {
+    const lineEnd = text.lastIndexOf('\n', end - 1) + 1;
+
+    if (lineEnd > offset) end = lineEnd;
+  }
+
+  const adjusted = fitLink(links, linkIndex, offset, end, maxLength);
+
+  end = adjusted.end;
+  linkIndex = adjusted.linkIndex;
+
+  end = retainSeparatorWithText(text, offset, end, maxLength, links, linkIndex);
+
+  while (linkIndex > 0 && links[linkIndex - 1].end > end) linkIndex--;
+
+  // Keep UTF-16 surrogate pairs intact at a platform message boundary.
+  if (
+    end < text.length &&
+    /[\uD800-\uDBFF]/.test(text[end - 1]) &&
+    /[\uDC00-\uDFFF]/.test(text[end])
+  )
+    end--;
+
+  return { end, linkIndex };
+}
+
+function fitLink(
+  links: readonly BotTextLink[], linkIndex: number, offset: number, end: number, maxLength: number,
+) {
+  // Keep a link in one platform message whenever the platform limit permits it.
+  while (linkIndex < links.length && links[linkIndex].end <= end) linkIndex++;
+
+  const crossing = links[linkIndex];
+
+  if (crossing && crossing.start < end && crossing.end - crossing.start <= maxLength
+    && crossing.start >= offset) end = crossing.start === offset ? crossing.end : crossing.start;
+
+  while (linkIndex < links.length && links[linkIndex].end <= end) linkIndex++;
+
+  return { end, linkIndex };
+}
+
 /** Leave visible text with a separator that cannot fit beside the next link. */
 function retainSeparatorWithText(
   text: string, offset: number, end: number, limit: number,
@@ -74,7 +97,7 @@ function retainSeparatorWithText(
   if (!next || next.start <= end || next.start - end >= limit || next.end - next.start > limit || next.end - end <= limit
     || !/^\s+$/.test(text.slice(end, next.start))) return end;
 
-  const suffix = text.slice(offset, end).match(/\S\s*$/u);
+  const suffix = /\S\s*$/u.exec(text.slice(offset, end));
 
   if (suffix?.index === undefined) return end;
   if (next.start - offset <= limit) return next.start;

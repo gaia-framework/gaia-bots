@@ -9,13 +9,13 @@ import type { BotCommand } from 'node-telegram-bot-api';
 
 @injectable()
 export class TelegramCommandDispatcher implements CommandDispatcher<TelegramCommand, TelegramHandlerContext> {
-  private commandRegistry: Map<string, TelegramCommand>;
-  private commands: TelegramCommand[];
+  private readonly commandRegistry: Map<string, TelegramCommand>;
+  private readonly commands: TelegramCommand[];
 
   constructor(
     @multiInject(TYPES.TelegramCommand) commands: TelegramCommand[],
-    @inject(TYPES.MediatorFactory) private mediatorFactory: MediatorFactory,
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
+    @inject(TYPES.MediatorFactory) private readonly mediatorFactory: MediatorFactory,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
   ) {
     this.commands = commands;
     this.commandRegistry = new Map();

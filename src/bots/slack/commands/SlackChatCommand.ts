@@ -5,6 +5,7 @@ import TYPES from '../../../di/types.js';
 import {
   botRunFailureMessage,
   type RunChatImageInput,
+  type RunChatPollingResponse,
   RunChatService,
 } from '../../../services/RunChatService.js';
 import { LoggerService } from '../../../services/interfaces/LoggerService.js';
@@ -30,13 +31,25 @@ interface SlackImageFile {
   name?: string | null;
 }
 
+function formatSlackReply(content: RunChatPollingResponse['content']): string {
+  const text = content
+    .filter((part) => part.type === 'text')
+    .map((part) => part.text)
+    .join('\n');
+  const images = content.filter((part) => part.type === 'image').map((part) => part.url);
+
+  if (!images.length) return text;
+
+  return text ? [text, ...images].join('\n') : images.join('\n');
+}
+
 @injectable()
 export class SlackChatCommand implements SlackMessageCommand {
   public readonly prefix = '!chat';
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.RunChatService) private runChatService: RunChatService,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.RunChatService) private readonly runChatService: RunChatService,
     @inject(TYPES.AudioTranscriptionService)
     @optional()
     private readonly transcription?: AudioTranscriptionService,
@@ -51,56 +64,10 @@ export class SlackChatCommand implements SlackMessageCommand {
     }
 
     const rawCommandText = context.commandText ?? message.text ?? '';
-    let userMessage = context.argsText ?? commandArguments(rawCommandText, this.prefix);
+    const prompt = context.argsText ?? commandArguments(rawCommandText, this.prefix);
 
     try {
-      const attachments: readonly unknown[] =
-        'files' in message && Array.isArray(message.files) ? message.files : [];
-      const files = attachments.filter((file): file is SlackImageFile => this.isImageFile(file));
-
-      if (files.length > MAX_MESSAGE_IMAGES) {
-        throw new AttachmentDownloadError(`Send at most ${MAX_MESSAGE_IMAGES} images per message.`);
-      }
-
-      const images: RunChatImageInput[] = [];
-
-      const audio = attachments.map(slackAudioAttachment).filter((file) => file !== undefined);
-
-      if (audio.length > 4)
-        throw new AttachmentDownloadError('Send at most four audio attachments per message.');
-
-      if (audio.length) {
-        if (!this.transcription) throw new Error('Audio transcription is unavailable');
-
-        const transcripts: string[] = [];
-
-        for (const attachment of audio) {
-          transcripts.push(
-            await this.transcription.transcribe(
-              {
-                ...attachment,
-                headers: { Authorization: `Bearer ${config.slackBotToken}` },
-              },
-              requireBotUserSession(context.botSession),
-            ),
-          );
-        }
-
-        userMessage = audioPrompt(userMessage, transcripts);
-      }
-
-      for (const file of files) {
-        const buffer = await this.fetchSlackFileAsBuffer(
-          file.url_private_download,
-          config.slackBotToken,
-        );
-
-        images.push({
-          type: 'base64',
-          data: buffer.toString('base64'),
-          mimeType: file.mimetype,
-        });
-      }
+      const { userMessage, images } = await this.prepareAttachments(context, prompt);
 
       if (!userMessage.trim() && images.length === 0) {
         return;
@@ -119,20 +86,7 @@ export class SlackChatCommand implements SlackMessageCommand {
         images.length > 0 ? images : undefined,
       );
 
-      const textResponse = response.filter((content) => content.type === 'text');
-      const imageResponse = response.filter((content) => content.type === 'image');
-
-      let reply = '';
-
-      if (textResponse.length > 0) {
-        reply += textResponse.map((content) => content.text).join('\n');
-      }
-
-      if (imageResponse.length > 0) {
-        if (reply.length > 0) reply += '\n';
-
-        reply += imageResponse.map((content) => content.url).join('\n');
-      }
+      const reply = formatSlackReply(response);
 
       await sendBotDeliveryText(reply || '_No response from GAIA._', 4000, async (chunk) => {
         const result = await say(chunk);
@@ -158,6 +112,59 @@ export class SlackChatCommand implements SlackMessageCommand {
         this.loggerService.error('[SlackBot] Failed to send bounded error notice');
       }
     }
+  }
+
+  private async prepareAttachments(context: SlackMessageHandlerContext, userMessage: string) {
+    const { message } = context;
+    const attachments: readonly unknown[] =
+      'files' in message && Array.isArray(message.files) ? message.files : [];
+    const files = attachments.filter((file): file is SlackImageFile => this.isImageFile(file));
+
+    if (files.length > MAX_MESSAGE_IMAGES) {
+      throw new AttachmentDownloadError(`Send at most ${MAX_MESSAGE_IMAGES} images per message.`);
+    }
+
+    const images: RunChatImageInput[] = [];
+
+    const audio = attachments.map(slackAudioAttachment).filter((file) => file !== undefined);
+
+    if (audio.length > 4)
+      throw new AttachmentDownloadError('Send at most four audio attachments per message.');
+
+    if (audio.length) {
+      if (!this.transcription) throw new Error('Audio transcription is unavailable');
+
+      const transcripts: string[] = [];
+
+      for (const attachment of audio) {
+        transcripts.push(
+          await this.transcription.transcribe(
+            {
+              ...attachment,
+              headers: { Authorization: `Bearer ${config.slackBotToken}` },
+            },
+            requireBotUserSession(context.botSession),
+          ),
+        );
+      }
+
+      userMessage = audioPrompt(userMessage, transcripts);
+    }
+
+    for (const file of files) {
+      const buffer = await this.fetchSlackFileAsBuffer(
+        file.url_private_download,
+        config.slackBotToken,
+      );
+
+      images.push({
+        type: 'base64',
+        data: buffer.toString('base64'),
+        mimeType: file.mimetype,
+      });
+    }
+
+    return { userMessage, images };
   }
 
   private isImageFile(file: unknown): file is SlackImageFile {

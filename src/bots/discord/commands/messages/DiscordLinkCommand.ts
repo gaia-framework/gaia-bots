@@ -10,8 +10,8 @@ export class DiscordLinkCommand implements Command<DiscordCommandContext> {
   public readonly prefix = "!link";
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.ExternalIdentityLinkService) private externalIdentityLinkService: ExternalIdentityLinkService
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.ExternalIdentityLinkService) private readonly externalIdentityLinkService: ExternalIdentityLinkService
   ) {}
 
   async execute(context: DiscordCommandContext): Promise<string> {

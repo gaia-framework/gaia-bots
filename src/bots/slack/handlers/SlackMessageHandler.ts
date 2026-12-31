@@ -7,7 +7,7 @@ import { SlackTextCommandHandler } from './SlackTextCommandHandler.js';
 @injectable()
 export class SlackMessageHandler implements MessageHandler<SlackMessageHandlerContext> {
   constructor(
-    @inject(TYPES.SlackTextCommandHandler) private textCommandHandler: SlackTextCommandHandler
+    @inject(TYPES.SlackTextCommandHandler) private readonly textCommandHandler: SlackTextCommandHandler
   ) {}
 
   canHandle(message: unknown): boolean {

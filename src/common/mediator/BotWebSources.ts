@@ -76,10 +76,19 @@ function descriptiveSourceTitle(value: unknown, url: URL): string | undefined {
 }
 
 function formatSourcePage(page: SourcePage, index: number): string {
-  const status = page.observedKind === 'extracted_page' ? 'Opened' : page.observedKind === 'search_result' ? 'Search result' : undefined;
-  const label = page.title ?? (status ? page.url.hostname : undefined);
+  let status: string | undefined;
 
-  return label ? `[${index + 1}] ${label}${status ? ` · ${status}` : ''}\n${page.url.href}` : `[${index + 1}] ${page.url.href}`;
+  if (page.observedKind === 'extracted_page') status = 'Opened';
+  else if (page.observedKind === 'search_result') status = 'Search result';
+
+  const label = page.title ?? (status ? page.url.hostname : undefined);
+  const prefix = `[${index + 1}] `;
+
+  if (!label) return prefix + page.url.href;
+
+  const suffix = status ? ` · ${status}` : '';
+
+  return `${prefix}${label}${suffix}\n${page.url.href}`;
 }
 
 function safeSourceUrl(value: string): URL | undefined {

@@ -34,7 +34,7 @@ const controlDescriptions = {
 
 @injectable()
 export class TelegramBot implements Bot {
-  private client: TelegramPollingClient;
+  private readonly client: TelegramPollingClient;
   private startupController?: AbortController;
   private readonly linkRequiredMessage =
     'Your Telegram account is not linked to a GAIA account yet. Send /link in a private chat with this bot to connect your GAIA account, then try again.';
@@ -42,12 +42,12 @@ export class TelegramBot implements Bot {
   public enabled = config.telegramBotEnabled;
 
   constructor(
-    @inject(TYPES.TelegramMessageHandler) private messageHandler: TelegramMessageHandler,
-    @inject(TYPES.TelegramCommandDispatcher) private commandDispatcher: TelegramCommandDispatcher,
-    @inject(TYPES.TelegramService) private telegramService: TelegramServiceImpl,
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.UserService) private userService: UserService,
-    @inject(TYPES.BotDeliveryClient) private botDeliveryClient: BotDeliveryClient,
+    @inject(TYPES.TelegramMessageHandler) private readonly messageHandler: TelegramMessageHandler,
+    @inject(TYPES.TelegramCommandDispatcher) private readonly commandDispatcher: TelegramCommandDispatcher,
+    @inject(TYPES.TelegramService) private readonly telegramService: TelegramServiceImpl,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.UserService) private readonly userService: UserService,
+    @inject(TYPES.BotDeliveryClient) private readonly botDeliveryClient: BotDeliveryClient,
     @inject(TYPES.BotInteractionService)
     @optional()
     private readonly controls?: BotInteractionService,

@@ -1,7 +1,7 @@
 FROM node:24.22.1-alpine AS dependencies
 WORKDIR /app
 
-RUN apk add --no-cache python3 make g++
+RUN apk add --no-cache g++ make python3
 
 COPY package.json yarn.lock .yarnrc.yml ./
 COPY .yarn ./.yarn

@@ -10,8 +10,8 @@ import { BotDeliveryFailure, classifyPlatformDeliveryFailure } from "../../../se
 @injectable()
 export class TelegramMediator implements Mediator {
   constructor(
-    @inject(TYPES.TelegramService) private telegramService: TelegramServiceImpl,
-    @inject(TYPES.LoggerService) private loggerService: LoggerService
+    @inject(TYPES.TelegramService) private readonly telegramService: TelegramServiceImpl,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService
   ) { }
 
   async sendMessageToClient(outputMessage: unknown, context: TelegramHandlerContext): Promise<void> {

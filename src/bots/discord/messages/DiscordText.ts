@@ -36,28 +36,23 @@ export function sendDiscordText(
   return sendBotDeliveryText(discordText(text), maxLength, send);
 }
 
-/** Protect literal code; link syntax remains owned by BotTextLinks. */
+/** Protect literal code. BotTextLinks handles link syntax. */
 function codeRanges(text: string): { start: number; end: number }[] {
   const ranges: { start: number; end: number }[] = [];
 
   for (let position = 0; position < text.length;) {
-    if ((position === 0 || text[position - 1] === '\n') && /^(?: {4}| {0,3}\t)/.test(text.slice(position))) {
-      const lineEnd = text.indexOf('\n', position);
-      const end = lineEnd === -1 ? text.length : lineEnd;
+    const indented = indentedLineBounds(text, position);
 
-      ranges.push({ start: position, end });
-      position = lineEnd === -1 ? text.length : lineEnd + 1;
-      continue;
-    }
-    if (text[position] === '\\') {
-      position += 2;
+    if (indented) {
+      ranges.push({ start: position, end: indented.end });
+      position = indented.next;
       continue;
     }
 
     const marker = text[position];
 
     if (marker !== '`' && marker !== '~') {
-      position++;
+      position += marker === '\\' ? 2 : 1;
       continue;
     }
 
@@ -65,34 +60,55 @@ function codeRanges(text: string): { start: number; end: number }[] {
 
     while (text[position] === marker) position++;
 
-    const length = position - start;
-    const lineStart = text.lastIndexOf('\n', start - 1) + 1;
-    const fence = length >= 3 && /^[ \t]{0,3}$/.test(text.slice(lineStart, start));
+    const end = codeEnd(text, start, position);
 
-    if (fence) {
-      const closing = new RegExp('^[ \\t]{0,3}' + marker + '{' + length + ',}[ \\t]*\\r?$', 'gm');
-      const lineEnd = text.indexOf('\n', position);
-
-      closing.lastIndex = lineEnd === -1 ? text.length : lineEnd + 1;
-
-      const match = lineEnd === -1 ? null : closing.exec(text);
-
-      position = match ? match.index + match[0].length : text.length;
-      ranges.push({ start, end: position });
-    } else if (marker === '`') {
-      const delimiter = marker.repeat(length);
-      let end = text.indexOf(delimiter, position);
-
-      while (end !== -1 && (text[end - 1] === marker || text[end + length] === marker)) {
-        end = text.indexOf(delimiter, end + length);
-      }
-
-      if (end !== -1) {
-        position = end + length;
-        ranges.push({ start, end: position });
-      }
+    if (end !== undefined) {
+      ranges.push({ start, end });
+      position = end;
     }
   }
 
   return ranges;
+}
+
+function indentedLineBounds(text: string, position: number): { end: number; next: number } | undefined {
+  if (position > 0 && text[position - 1] !== '\n') return undefined;
+  if (!/^(?: {4}| {0,3}\t)/.test(text.slice(position))) return undefined;
+
+  const newline = text.indexOf('\n', position);
+
+  return newline === -1
+    ? { end: text.length, next: text.length }
+    : { end: newline, next: newline + 1 };
+}
+
+function codeEnd(text: string, start: number, position: number): number | undefined {
+  const marker = text[start];
+  const length = position - start;
+  const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+
+  if (length >= 3 && /^[ \t]{0,3}$/.test(text.slice(lineStart, start))) {
+    const lineEnd = text.indexOf('\n', position);
+
+    if (lineEnd === -1) return text.length;
+
+    const closing = new RegExp(String.raw`^[ \t]{0,3}${marker}{${length},}[ \t]*\r?$`, 'gm');
+
+    closing.lastIndex = lineEnd + 1;
+
+    const match = closing.exec(text);
+
+    return match ? match.index + match[0].length : text.length;
+  }
+
+  if (marker !== '`') return undefined;
+
+  const delimiter = marker.repeat(length);
+  let end = text.indexOf(delimiter, position);
+
+  while (end !== -1 && (text[end - 1] === marker || text[end + length] === marker)) {
+    end = text.indexOf(delimiter, end + length);
+  }
+
+  return end === -1 ? undefined : end + length;
 }

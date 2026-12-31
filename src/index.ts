@@ -17,7 +17,9 @@ const shutdown = async () => {
 process.on('SIGINT', () => void shutdown());
 process.on('SIGTERM', () => void shutdown());
 
-startBots(botInitializer, logger).catch(() => {
+try {
+  await startBots(botInitializer, logger);
+} catch {
   logger.error('Error starting bots');
   process.exit(1);
-});
+}

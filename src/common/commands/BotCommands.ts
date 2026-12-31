@@ -18,7 +18,7 @@ export function parseBotControlCommand(
   if (!match) return undefined;
 
   const name = match[1].toLowerCase();
-  const supported = [...BOT_CONTROL_COMMANDS, 'cancel'].some((command) => command === name);
+  const supported = [...BOT_CONTROL_COMMANDS, 'cancel'].includes(name);
 
   return supported ? { name, argument: match[2]?.trim() ?? '' } : undefined;
 }

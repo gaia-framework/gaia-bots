@@ -12,7 +12,7 @@ export class TelegramImageCommand implements TelegramCommand {
   public readonly description = 'Generate an image';
 
   constructor(
-    @inject(TYPES.ImageService) private imageService: ImageService
+    @inject(TYPES.ImageService) private readonly imageService: ImageService
   ) { }
 
   async execute(context: TelegramCommandContext): Promise<unknown> {
@@ -39,7 +39,8 @@ export class TelegramImageCommand implements TelegramCommand {
           message: images
         }
       }
-    } catch (error: unknown) {
+    } catch {
+      // Keep upstream error details out of chat replies and logs.
       return {
         type: 'text',
         message: 'Sorry, I am unable to respond at the moment. There was an issue making the request.'

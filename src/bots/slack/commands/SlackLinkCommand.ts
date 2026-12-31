@@ -10,8 +10,8 @@ export class SlackLinkCommand implements SlackMessageCommand {
   public readonly prefix = '!link';
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.ExternalIdentityLinkService) private externalIdentityLinkService: ExternalIdentityLinkService
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.ExternalIdentityLinkService) private readonly externalIdentityLinkService: ExternalIdentityLinkService
   ) { }
 
   async execute(context: SlackMessageHandlerContext): Promise<void> {

@@ -29,8 +29,8 @@ export class DiscordChatCommand implements Command<DiscordCommandContext> {
   public readonly prefix = '!chat';
 
   constructor(
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.RunChatService) private runChatService: RunChatService,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.RunChatService) private readonly runChatService: RunChatService,
   ) {}
 
   async execute(context: DiscordCommandContext) {
@@ -53,15 +53,16 @@ export class DiscordChatCommand implements Command<DiscordCommandContext> {
         return 'Please provide a message.\n\n' + this.getHelpText();
       }
 
-      const images = this.extractImages(message.attachments);
+      const attachments = this.extractImages(message.attachments);
+      const images = attachments.length ? attachments : undefined;
 
-      if (images.length > 0) {
+      if (images) {
         this.loggerService.debug(`Discord message contains ${images.length} attachments`);
       }
 
       if (context.interactive) {
         await context.interactive.chat(parsed.message, {
-          images: images.length ? images : undefined,
+          images,
           polling: parsed.mode === 'run-poll',
           providerStreamingEnabled: parsed.providerStreamingEnabled,
         });
@@ -74,7 +75,7 @@ export class DiscordChatCommand implements Command<DiscordCommandContext> {
           session,
           conversationReference,
           parsed.message,
-          images.length > 0 ? images : undefined,
+          images,
           parsed.providerStreamingEnabled,
         );
       }
@@ -83,7 +84,7 @@ export class DiscordChatCommand implements Command<DiscordCommandContext> {
         session,
         conversationReference,
         parsed.message,
-        images.length > 0 ? images : undefined,
+        images,
         parsed.providerStreamingEnabled,
       );
     } catch (error: unknown) {
@@ -104,7 +105,7 @@ export class DiscordChatCommand implements Command<DiscordCommandContext> {
     let providerStreamingEnabled = false;
 
     while (message.startsWith('--')) {
-      const token = message.match(/^\S+/)?.[0] ?? '';
+      const token = /^\S+/.exec(message)?.[0] ?? '';
       const flag = token.toLowerCase();
 
       message = message.slice(token.length).trimStart();
@@ -173,32 +174,28 @@ export class DiscordChatCommand implements Command<DiscordCommandContext> {
       conversationReference,
       userMessage,
       {
-        onRunCreated: async (runId, conversationId) => {
+        onRunCreated: (runId, conversationId) => {
           this.loggerService.info(
             `Discord SSE run created. runId=${runId}, conversationId=${conversationId}`,
           );
         },
-        onMessageDelta: async (delta) => {
+        onMessageDelta: (delta) => {
           streamedText += delta;
         },
-        onMessageCompleted: async () => {
+        onMessageCompleted: () => {
           sawMessageCompleted = true;
           this.loggerService.debug('Received message.completed');
         },
-        onToolCall: async (toolName) => {
+        onToolCall: (toolName) => {
           this.loggerService.debug(`Tool called: ${toolName}`);
         },
-        onRunCancelled: async () => {
+        onRunCancelled: () => {
           wasCancelled = true;
           this.loggerService.warn('Run was cancelled');
         },
-        onError: async (data) => {
-          const code =
-            typeof data?.errorCode === 'string'
-              ? data.errorCode
-              : typeof data?.code === 'string'
-                ? data.code
-                : 'unknown';
+        onError: (data) => {
+          const fallback = typeof data?.code === 'string' ? data.code : 'unknown';
+          const code = typeof data?.errorCode === 'string' ? data.errorCode : fallback;
 
           this.loggerService.error(`Run stream failed: ${code}`);
         },

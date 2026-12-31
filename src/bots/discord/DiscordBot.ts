@@ -1,5 +1,5 @@
 import { DiscordVoiceManagerService } from './services/DiscordVoiceManagerService.js';
-import { Client, Events, GatewayIntentBits, Interaction, MessageFlags, Partials } from 'discord.js';
+import { Client, type CommandInteraction, Events, GatewayIntentBits, Interaction, MessageFlags, Partials } from 'discord.js';
 import { once } from 'node:events';
 import { inject, injectable, optional } from 'inversify';
 import { DiscordMessageHandler } from './handlers/messages/DiscordMessageHandler.js';
@@ -26,18 +26,18 @@ import {
 
 @injectable()
 export class DiscordBot implements Bot {
-  private client: Client;
+  private readonly client: Client;
   private readonly linkRequiredMessage =
     'Your Discord account is not linked to a GAIA account yet. Run !link to connect your GAIA account, then try again.';
   public enabled = config.discordBotEnabled;
 
   constructor(
-    @inject(TYPES.DiscordMessageHandler) private messageHandler: DiscordMessageHandler,
-    @inject(TYPES.DiscordInteractionHandler) private interactionHandler: DiscordInteractionHandler,
-    @inject(TYPES.LoggerService) private loggerService: LoggerService,
-    @inject(TYPES.BotDeliveryClient) private botDeliveryClient: BotDeliveryClient,
-    @inject(TYPES.UserService) private userService: UserService,
-    @inject(TYPES.DiscordVoiceManagerService) private voiceManager: DiscordVoiceManagerService,
+    @inject(TYPES.DiscordMessageHandler) private readonly messageHandler: DiscordMessageHandler,
+    @inject(TYPES.DiscordInteractionHandler) private readonly interactionHandler: DiscordInteractionHandler,
+    @inject(TYPES.LoggerService) private readonly loggerService: LoggerService,
+    @inject(TYPES.BotDeliveryClient) private readonly botDeliveryClient: BotDeliveryClient,
+    @inject(TYPES.UserService) private readonly userService: UserService,
+    @inject(TYPES.DiscordVoiceManagerService) private readonly voiceManager: DiscordVoiceManagerService,
     @inject(TYPES.BotInteractionService)
     @optional()
     private readonly controls?: BotInteractionService,
@@ -53,6 +53,28 @@ export class DiscordBot implements Bot {
       ],
       partials: [Partials.Channel],
     });
+  }
+
+  private async reportCommandFailure(interaction: CommandInteraction, error: unknown): Promise<void> {
+    this.loggerService.error('[DiscordBot] Interaction handling failed');
+
+    const response = {
+      content:
+        botDeliveryFailureMessage(error) ??
+        'GAIA could not process that request. Please try again.',
+      allowedMentions: { parse: [] as never[] },
+    };
+    const logNoticeFailure = () => {
+      this.loggerService.error('[DiscordBot] Failed to send private error notice');
+    };
+
+    if (interaction.replied || interaction.deferred) {
+      await interaction.editReply(response).catch(logNoticeFailure);
+    } else {
+      await interaction
+        .reply({ ...response, flags: MessageFlags.Ephemeral })
+        .catch(logNoticeFailure);
+    }
   }
 
   async start() {
@@ -146,25 +168,7 @@ export class DiscordBot implements Bot {
           await interaction.editReply({ content: 'This command is not supported.' });
         }
       } catch (error: unknown) {
-        this.loggerService.error('[DiscordBot] Interaction handling failed');
-
-        const response = {
-          content:
-            botDeliveryFailureMessage(error) ??
-            'GAIA could not process that request. Please try again.',
-          allowedMentions: { parse: [] as never[] },
-        };
-        const logNoticeFailure = () => {
-          this.loggerService.error('[DiscordBot] Failed to send private error notice');
-        };
-
-        if (interaction.replied || interaction.deferred) {
-          await interaction.editReply(response).catch(logNoticeFailure);
-        } else {
-          await interaction
-            .reply({ ...response, flags: MessageFlags.Ephemeral })
-            .catch(logNoticeFailure);
-        }
+        await this.reportCommandFailure(interaction, error);
       }
     });
 
@@ -268,7 +272,7 @@ export class DiscordBot implements Bot {
 
           const channel = await this.client.channels.fetch(delivery.sourceConversationId);
 
-          if (channel && channel.isSendable()) {
+          if (channel?.isSendable()) {
             await sendDiscordText(delivery.text, 2000, (content) =>
               channel.send({
                 content,
@@ -293,7 +297,7 @@ export class DiscordBot implements Bot {
 
   async stop(): Promise<void> {
     try {
-      await this.voiceManager.leaveVoiceChannel();
+      await Promise.resolve(this.voiceManager.leaveVoiceChannel());
     } finally {
       try {
         this.botDeliveryClient.disconnect('discord_bot');

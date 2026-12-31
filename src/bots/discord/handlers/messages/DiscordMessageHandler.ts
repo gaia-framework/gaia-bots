@@ -10,9 +10,9 @@ import { MessageHandler } from "../../../../common/handlers/index.js";
 @injectable()
 export class DiscordMessageHandler implements MessageHandler<DiscordMessageHandlerContext> {
   constructor(
-    @inject(TYPES.DiscordAudioFileHandler) private audioFileHandler: DiscordAudioFileHandler,
-    @inject(TYPES.DiscordTextFileHandler) private textFileHandler: DiscordTextFileHandler,
-    @inject(TYPES.DiscordTextCommandHandler) private textCommandHandler: DiscordTextCommandHandler
+    @inject(TYPES.DiscordAudioFileHandler) private readonly audioFileHandler: DiscordAudioFileHandler,
+    @inject(TYPES.DiscordTextFileHandler) private readonly textFileHandler: DiscordTextFileHandler,
+    @inject(TYPES.DiscordTextCommandHandler) private readonly textCommandHandler: DiscordTextCommandHandler
   ) { }
 
   canHandle(message: unknown): boolean {
